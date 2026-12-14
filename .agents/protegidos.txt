@@ -7,3 +7,9 @@
 
 # Saída gerada pelo Graphify.
 graphify-out/**
+
+# Configuração do Firebase e assinatura do Android (não versionados, exceto debug.keystore).
+android/app/google-services.json
+android/app/debug.keystore
+android/app/release.keystore
+android/keystore.properties

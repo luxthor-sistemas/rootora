@@ -18,7 +18,7 @@
 
 # Rootora: identidade, coleta de dados, permissões nativas e distribuição.
 ^src/services/(analytics|crashlytics|firestore|notifications)\.
-^src/hooks/use(Auth|AccountDeletion|NomeUsuario|Perfil|Onboarding|AccessibilityPermission|AtivacaoBloqueio|AcessoUso|ConsentimentoAcessoUso|ColetaUsoApps|LocalNotifications)
+^src/hooks/use(Auth|AccountDeletion|NomeUsuario|Perfil|Onboarding|AccessibilityPermission|AtivacaoBloqueio|AcessoUso|Consentimento|ColetaUsoApps|LocalNotifications|Sincronizar)
 ^src/domain/(authErrors|usoApps)\.
 ^src/components/perfil/(ConfirmDeleteAccountModal|ReauthPromptModal)\.
 ^src/screens/(ativacao|permissions)/

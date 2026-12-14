@@ -4,22 +4,23 @@ Fonte das regras deste repositório. O que depende da ferramenta (comandos, suba
 
 ## Projeto
 
-- **Produto:** Rootora é um app Android para reduzir a procrastinação e o uso excessivo do celular com tarefas fatiadas, sessões de foco e bloqueio de apps. Visão em `docs/projeto/spec.md`.
-- **Responsável:** Lucas Diogo decide regra de negócio, escopo, merge e deploy.
-- **Stack:** React Native CLI, TypeScript, Kotlin no Android e Firebase Auth, Firestore, Analytics e Crashlytics. Detalhes em `docs/projeto/arquitetura.md`. Skills de stack: `stack-react-native` e `stack-firebase`. O app usa React Native CLI, então aplique apenas as orientações da skill compatíveis com essa instalação.
-- `src/screens/`, `src/components/`, `src/navigation/` e `src/theme/` — interface e navegação.
-- `src/hooks/`, `src/domain/`, `src/services/` e `src/native/` — fluxos, regras de negócio, Firebase e integração nativa. Testes Jest ficam junto ao código.
-- `android/` e `ios/` — projetos nativos. Testes Kotlin ficam em `android/app/src/test/`.
-- `docs/projeto/`, `docs/adr/`, `docs/specs/` e `docs/legal/` — documentação do produto, decisões, specs de features e textos legais.
+- **Produto:** Rootora, app Android B2C (pt-BR) para reduzir a procrastinação e o uso automático do celular, com tarefas, momento de foco, interceptação/bloqueio de apps e hábitos substitutos. Visão em `docs/product-overview.md`; referência vigente em `docs/projeto/`.
+- **Responsável:** Lucas Diogo. É quem decide regra de negócio, escopo, merge e deploy.
+- **Stack:** React Native CLI (bare), TypeScript, Kotlin no Android e Firebase Auth, Firestore, Analytics e Crashlytics, sem servidor próprio. Detalhes em `docs/architecture.md`. Skills de stack: `stack-react-native` (só o que vale para RN CLI, sem Expo/EAS) e `stack-firebase`.
+- **Mapa de pastas:**
+  - `src/screens`, `src/components`, `src/navigation`, `src/theme`: interface e navegação.
+  - `src/hooks`, `src/domain`, `src/services`, `src/native`: fluxos, regras puras, Firebase e ponte nativa. Testes Jest junto ao código.
+  - `android/`: motor Kotlin (autoridade de sessão, cooldown e interceptação). Testes em `android/app/src/test/`.
+  - `firestore.rules`, `docs/projeto`, `docs/specs`, `docs/adr`, `docs/legal`: regras de acesso, referência do produto, specs, decisões e textos legais.
 
 ## Comandos
 
 - Verificação rápida (o que o hook roda): `bash scripts/harness/check.sh`
 - Verificação completa (antes do PR): `bash scripts/harness/check.sh completo`
-- Instalar dependências JavaScript: `npm ci` com Node.js 22.11 ou mais recente.
-- Rodar local: `npm start` para o Metro e `npm run android` em outro terminal. Use `npm run android:wsl` quando o Metro estiver no WSL2 e o emulador no Windows.
-- Testar um arquivo JavaScript/TypeScript: `npm test -- --runTestsByPath src/services/auth.test.ts`.
-- Testar Kotlin: `(cd android && ./gradlew :app:testDebugUnitTest)`. O check do harness roda tipos, lint e Jest. Para alterações nativas, rode também o Gradle e valide em aparelho físico quando envolver bloqueio, permissões ou notificações.
+- Instalar: `npm ci` (Node 22.11 ou mais recente).
+- Rodar local: `npm start` (Metro) e `npm run android` em outro terminal; `npm run android:wsl` com Metro no WSL2 e emulador no Windows.
+- Testes de um arquivo: `npm test -- --runTestsByPath src/services/auth.test.ts`
+- Kotlin: `(cd android && ./gradlew test)`. Fora do `check.sh`: rodam no CI (job `kotlin` de `.github/workflows/harness.yml`) quando há mudança em `android/**`. Mudança que envolve bloqueio, permissões ou notificações também é validada em aparelho físico.
 
 O `check.sh` detecta Node, Gradle e Python sozinho e devolve só as falhas (log completo em `.harness/ultimo-check.log`). Se o projeto precisar de outra coisa, crie `scripts/check.local.sh`.
 
@@ -42,10 +43,12 @@ Feature com tela, várias regras ou documentos do cliente: especificação e pro
 
 Decida e siga em frente: nomes internos, estrutura de funções, bibliotecas já presentes no projeto, refactors locais necessários à fatia, casos de teste além dos CT da spec. Registre decisões não óbvias em uma linha na seção "Decisões" do `plano.md`.
 
+Execução: editar, testar, instalar o que já está no lockfile, commitar, fazer push da branch da feature e abrir PR não pedem autorização. O sandbox da ferramenta e o `guard.sh` seguram o resto: quando o guard pedir confirmação ou bloquear, explique o motivo ao responsável; não procure outro caminho para a mesma ação.
+
 Pare e pergunte ao responsável só quando:
 1. a spec não cobre uma regra de negócio, ou parece errada (nunca invente regra);
 2. a mudança aumentaria o escopo da spec;
-3. a ação é irreversível ou sai do repositório (deploy, dados reais, push na `main`, apagar dados);
+3. a ação é irreversível ou sai do repositório (deploy, dados reais, push na `main`, apagar dados). Push da branch da feature e PR não contam;
 4. precisa de dependência nova com impacto relevante (tamanho, licença, segurança).
 
 Ao perguntar, traga a sua recomendação e o motivo. Uma pergunta por vez.
@@ -79,7 +82,7 @@ Definidos uma vez em `.agents/agents/` (modelo e esforço por nível em `.agents
 |---|---|---|
 | Arquiteto sênior | `arquiteto` (modelo forte) | Planejar feature crítica, grande ou com várias camadas; decisão técnica difícil; ADR. Feature pequena a sessão planeja |
 | Dev | sessão principal ou `dev` | Uma fatia: a sessão. `implementar todas`: um `dev` por fatia, em sequência, cada um com contexto limpo |
-| QA | `qa` (padrão) / `qa-critico` (crítica) | Revisão independente em contexto limpo, sem editar código |
+| QA | `qa` / `qa-critico` (risco de mudança sensível) | Revisão em contexto limpo, sem editar código: spec cumprida, regras inegociáveis, quebra e vulnerabilidade. Melhorias vão para `docs/pendencias.md` |
 | Explorador | `explorador` (modelo leve) | Busca somente leitura |
 | PM | skill `produto` (e o chat) | Visão, escopo, roadmap |
 | UX | skill `prototipar` (e o chat) | Protótipo e estados de tela |
@@ -96,7 +99,7 @@ Stack: `stack-web-react`, `stack-firebase`, `stack-react-native`, `stack-backend
 
 ## Pronto significa
 
-Critérios (CA) da fatia atendidos, CT com teste passando, `check.sh` verde, `plano.md` atualizado (fatia `[x]` e painel), commit feito. Feature pronta para PR só com `revisao.md` dizendo **APROVADO** no commit atual.
+Critérios (CA) da fatia atendidos, CT com teste passando e com evidência na matriz do `plano.md` (`rastrear.py` verde), `check.sh` verde, `plano.md` atualizado (fatia `[x]` e painel), commit feito. Feature pronta para PR só com `revisao.md` dizendo **APROVADO** no commit atual e o aceite do responsável registrado.
 
 ## Commits e PR
 
@@ -104,6 +107,16 @@ Conventional Commits (`feat(escopo): ...`, `fix`, `test`, `docs`, `refactor`, `c
 
 <!-- harness:ferramenta (gerado pelo instalador; não edite entre os marcadores) -->
 ## Ferramenta
+
+### Claude Code
+
+- **Skills:** `.claude/skills/`. Chame com `/nome` (ex.: `/implementar todas`) ou peça em linguagem natural.
+- **Subagentes:** `.claude/agents/` (gerados). Acione pela ferramenta de agentes com o nome do subagente.
+- **Contexto:** fatia commitada → `/clear`; contexto grande no meio da fatia → `/compact`. A barra de status avisa acima de 100 mil tokens.
+- **Perguntas ao responsável:** use a ferramenta de perguntas com opções, com a sua recomendação primeiro.
+- **Modelo da sessão:** Sonnet para implementar; troque com `/model`. Os subagentes têm o próprio modelo.
+- **Permissões** (`.claude/settings.json`): edições aceitas sem perguntar (`acceptEdits`) e comandos rodando no sandbox sem perguntar (escrita no projeto e nos caches de pacote, rede só para registries e GitHub, credenciais do usuário ocultas). `git push/fetch/pull`, `gh` e `docker` rodam fora do sandbox, liberados pelas regras `allow`. Comando que falha por causa do sandbox (domínio fora da lista, escrita fora do projeto): diga o que precisa; não repita fora do sandbox sem explicar.
+- **Hooks** (`.claude/settings.json`): `guard.sh` antes de cada ferramenta, `auditar.sh` depois de cada comando e edição (trilha em `.harness/auditoria.log`, que você não altera) e `verificar.sh` ao fim do turno. O guard libera, pede confirmação ao responsável (git que descarta trabalho, escrita fora do repositório, arquivos que controlam o harness) ou bloqueia. Se bloquear, corrija a causa; não tente contornar por outro comando ou outra ferramenta.
 
 ### Codex
 
