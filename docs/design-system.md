@@ -1,31 +1,43 @@
-# Design System
+# Rootora 2.0 — Design System
 
-> Referência visual única para protótipos (chat e skill `prototipar`) e para as telas. Se o projeto não tem UI, escreva "Sem interface visual." e apague o resto.
+Status: direção criativa proposta, 2026-12-14. Referência para protótipos; tokens não estão implementados no app. Wellness Tech Premium: simples, marcante, natural e tecnológico, sem infantilização ou excesso de gráficos.
 
 ## Princípios
-1. Uma ação principal por tela.
-2. Todo status tem texto ou ícone além da cor.
-3. Estados sempre previstos: carregando, vazio, erro, sucesso, sem permissão.
-4. Alvos de toque de 44 px; foco visível; funciona só com teclado (web).
+Uma ação dominante por tela; informação útil antes de métricas; texto direto, sem culpa; recomeço sempre possível. Ícones acompanhados de rótulos quando ambíguos. Contraste verificável (WCAG AA como meta), fonte dinâmica, leitor de tela, foco e ordem de navegação, toque >=48dp no Android, não depender só de cor. Respeitar redução de movimento e safe areas.
 
-## Tokens
+## Tokens iniciais (tema claro)
 | Token | Valor | Uso |
 |---|---|---|
-| `--cor-acao` | | botão principal, links |
-| `--cor-fundo` | | |
-| `--cor-texto` | | |
-| `--cor-erro` / `--cor-sucesso` / `--cor-alerta` | | |
-| `--fonte-base` | | |
-| `--espaco-1..6` | | escala de espaçamento |
-| `--raio` | | bordas |
-
-Arquivo de tokens no código: [PREENCHER: ex. `src/ui/tokens.css` ou `theme.ts`].
+| primary | #204735 | ação principal/texto de destaque |
+| onPrimary | #FFFFFF | texto sobre primary |
+| secondary | #78967A | detalhes e gráficos, não texto pequeno sem contraste |
+| accent | #B8D5A8 | progresso e fundos suaves |
+| background | #F3F5F0 | fundo |
+| surface | #FFFFFF | cartões e sheets |
+| text | #202822 | texto principal |
+| muted | #536653 | texto secundário |
+| border | #DCE3DA | divisores |
+| success | #2F6B45 | confirmação |
+| warning | #875A19 | alerta |
+| error | #A12C32 | erro |
+| focus | #305C89 | contorno de foco |
+Escala 4/8/12/16/24/32/48dp; raios 8/12/16/24dp; sombra discreta. Tipografia proposta: sistema (Roboto no Android), tamanhos 12/14/16/20/24/32sp, line-height confortável, títulos semibold. Fontes e tema escuro dependem de validação, não bloquear o núcleo. Ícones Lucide existentes. Tokens semânticos centralizados futuramente em apps/mobile/src/shared/theme/; não espalhar hex.
 
 ## Componentes
-| Componente | Onde está no código | Observação |
-|---|---|---|
+AppBar (saudação/data/perfil), BottomTabs (5 destinos), PrimaryButton, SecondaryButton, TextButton, Card, ActivityRow (tipo, título, hora, estado e ação), ProgressCard, MetricCard (período, cobertura, legenda), HabitChip, EmptyState, Skeleton, InlineError, ConsentSheet, ConfirmActionSheet, FormField, Toast, DatePicker, RatingSelector interno acessível. Variantes normal/pressionado/desabilitado/carregando/foco; erros inline e recuperação. Ações destrutivas confirmadas; evitar botões falsos ou navegação escondida.
 
-## Padrões de tela
-- Listagem: [tabela densa / cartões; filtros; paginação]
-- Formulário: [validação inline, mensagens, botão de envio]
-- Mobile: [navegação, safe areas, teclado]
+## Navegação proposta
+| Aba | Primeira tela | Jornadas |
+|---|---|---|
+| Hoje | saudação, próxima ação, rotina e progresso | concluir, reagendar, iniciar foco |
+| Rotina | dia/semana e disponibilidade | criar atividade, repetir, editar |
+| Assessor | conversa e propostas | revisar alterações, confirmar/recusar |
+| Minha vida | áreas de hábitos, saúde, compras, preferências | treinos, refeições, água, sono, conta |
+| Evolução | semana/mês, comparações e uso de tela | abrir relatório, selecionar período |
+Perfil e privacidade acessíveis por cabeçalho. Permissões solicitadas no contexto, não obrigatórias na abertura. Evitar telas com abas dentro de abas.
+
+## Jornadas e estados
+Onboarding: propósito → objetivos/disponibilidade → primeira rotina → início; permissões opcionais explicadas separadamente. Hoje: sem atividades mostra criar plano; offline mostra dados disponíveis e pendências; erros preservam entradas. Rotina: reagendar não apaga histórico. Assessor: digitando/gerando, proposta estruturada com diferenças e impacto, confirmar/recusar, erro e quota; nenhuma escrita silenciosa. Uso: sem permissão, sem dados, cobertura parcial e zero medido são distintos. Saúde: editar plano, registrar execução, indicar limitações; sem diagnóstico. Feedback interno: 1–5 estrelas com texto e categorias, enviar/cancelar, erro e confirmação. Avaliação da loja usa UI nativa não customizada, independente da pesquisa; sem botão manual na proposta atual.
+
+## Protótipos
+[Conceito de navegação](design/prototipos/conceito-rootora.html) e [feedback interno](design/prototipos/feedback.html) são simulações, não especificações aprovadas nem UI de produção. Cada feature de tela exige protótipo e estados próprios na spec.

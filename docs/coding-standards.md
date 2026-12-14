@@ -1,24 +1,13 @@
-# Padrões de Engenharia
+# Padrões de engenharia — Rootora 2.0
 
-Regras transversais de qualidade. Segurança detalhada na skill `seguranca`; testes na skill `testes`; específico de stack nas skills `stack-*`.
+Aplica-se ao código atual e à arquitetura-alvo quando implantada. Segurança em architecture/security-privacy.md; contratos em architecture/api-standards.md; regras gerais do Harness no AGENTS.md.
 
-## Separação de responsabilidades
-- **UI** renderiza, captura eventos e formata exibição. Sem regra de negócio crítica, sem chamada direta ao banco espalhada por componentes: use uma camada de dados/hooks.
-- **Regra de negócio** em funções/serviços testáveis sem framework (casos de uso, domínio). Toda regra exibida na UI é garantida no servidor.
-- **Persistência** encapsulada (repositórios, adaptadores, módulo de acesso ao Firestore). Operações que mexem em várias entidades relacionadas são atômicas (transação/batch).
-- **Entrada fina:** controllers, handlers e Cloud Functions autenticam, validam o formato, chamam o caso de uso e mapeiam a resposta.
-
-## Configuração
-- Config sensível vem de variável de ambiente ou gerenciador de segredos; `.env` nunca é versionado, só `.env.example` com valores fictícios.
-- Falhe na inicialização se faltar variável obrigatória.
-
-## Código
-- Nomes alinhados ao `docs/glossario.md`. Um conceito, um nome.
-- Erros explícitos e previsíveis; nunca `catch` vazio.
-- Antes de criar utilitário, filtro ou tratamento de erro, procure se já existe.
-- Sem código morto, sem comentário que repete o código. Comente o porquê, não o quê.
-- Dependência nova: justificar (o que resolve, tamanho, manutenção, licença).
-
-## Testes
-- Regra de negócio: teste unitário. Fluxo com persistência, permissão e erro: teste de integração pelo caminho de produção.
-- Operações sujeitas a reenvio (webhook, pagamento, fila): idempotentes, com teste.
+- TypeScript estrito nos novos módulos; evitar any, casts sem validação e dependência circular. Código de domínio puro; UI renderiza/captura eventos, hooks orquestram, camada de dados encapsula SDK/HTTP. Reutilizar componentes existentes quando adequados.
+- Backend: módulo tem fachada pública, casos de uso e adaptadores; controllers finos; DTO validado por operação; autorização por UID em todas as consultas e comandos. Admin SDK não é barreira de segurança. Regras críticas não dependem da UI.
+- Firestore: documentos pequenos, índices versionados, paginação, transações/batch para alterações relacionadas, operações idempotentes. Nunca sobrescrever arrays completos concorrentes para representar entidades independentes. Campos server-only não graváveis pelo cliente.
+- Um conceito, um nome (glossario.md). Instantes UTC, fuso IANA e data civil explícitos; valores monetários em centavos inteiros. Estado ausente não é zero. Relógio e IDs injetáveis em domínio/testes.
+- Configuração por ambiente; segredos em Secret Manager, sem chaves estáticas nem .env versionado. Falhar na inicialização se configuração obrigatória ausente. Timeouts e retry com backoff limitado só quando seguro.
+- Erros explícitos e recuperáveis; logs estruturados sem PII, mensagens, prompts ou tokens. Não engolir exceções. Dep nova: justificar manutenção, segurança, licença e impacto mobile.
+- Testar comportamento novo/alterado: CT-XX no nome; integração pelo caminho real, prova do efeito; isolamento, concorrência, falha e retry. Mock de IA nas suítes determinísticas. Native Gradle e aparelho físico para permissões/uso/notificação. Não enfraquecer testes para passar.
+- Uma feature por vez; contratos/backend antes da tela. Commits por fatia, estado em plano.md, revisão independente e checks. Política proposta: corrigir bloqueantes e importantes claramente definidos antes do PR, sugestões em pendencias.md; até ajuste formal do Harness, valem os gates atuais, com divergências escaladas ao responsável.
+- Não apagar dados reais, fazer deploy, merge ou push direto na main; alterações do fluxo de branch e scripts são tarefa de fundação. Não declarar check verde se etapas obrigatórias foram puladas.
