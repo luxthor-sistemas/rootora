@@ -4,7 +4,13 @@
 set -u
 dir=$(cd "$(dirname "$0")/.." && pwd)
 guard="$dir/guard.sh"
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+# Fora do /tmp: o guard libera qualquer caminho temporário, e os casos "fora do repositório"
+# (../../srv/...) cairiam de volta em /tmp quando o repositório de teste estivesse lá.
+base_tmp="$HOME/.cache/harness-tests"
+mkdir -p "$base_tmp"
+# Sem pasta temporária, $tmp vazio faria o teste escrever no projeto real (git, .harness/auditoria.log).
+tmp=$(mktemp -d "$base_tmp/guard.XXXXXX") && [ -d "$tmp" ] || { echo "$(basename "$0"): mktemp -d falhou ($base_tmp); nada foi rodado" >&2; exit 1; }
+trap 'rm -rf "$tmp"; rmdir "$base_tmp" 2>/dev/null || true' EXIT
 git -C "$tmp" init -q -b feat/x && git -C "$tmp" -c user.email=t@exemplo.com.br -c user.name=t commit -q --allow-empty -m init
 mkdir -p "$tmp/.agents"; printf 'tests/referencia/**\n' >"$tmp/.agents/protegidos.txt"
 export CLAUDE_PROJECT_DIR="$tmp"

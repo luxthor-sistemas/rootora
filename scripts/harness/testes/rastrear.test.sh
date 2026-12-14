@@ -2,7 +2,9 @@
 # Testes do rastrear.py num projeto temporário: teste ausente, pulado, evidência falsa, teste enfraquecido.
 set -u
 dir=$(cd "$(dirname "$0")/.." && pwd)
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+# Sem pasta temporária, $tmp vazio faria o teste escrever no projeto real (git, .harness/auditoria.log).
+tmp=$(mktemp -d) && [ -d "$tmp" ] || { echo "$(basename "$0"): mktemp -d falhou (TMPDIR=${TMPDIR:-}); nada foi rodado" >&2; exit 1; }
+trap 'rm -rf "$tmp"' EXIT
 falhas=0
 falha() { echo "FALHOU: $*"; falhas=$((falhas+1)); }
 
