@@ -5,8 +5,10 @@ Uso:
   python3 scripts/harness/verificar_spec.py docs/specs/001-login   # uma feature
   python3 scripts/harness/verificar_spec.py                        # todas (menos _modelo)
 
-Falha (saída 1) se encontrar: placeholder ou dúvida em aberto, RN sem fonte, CA sem CT, CT apontando
-para CA inexistente, CT sem prova, tela sem protótipo, CA da spec ausente do plano.
+Falha (saída 1) se encontrar: placeholder ou dúvida em aberto, RN sem fonte ou nunca usada, CA sem CT,
+CA de erro sem a mensagem exata, CT apontando para CA inexistente, CT sem "Entra por" e "Confere" (ou sem
+"Prova", no formato antigo), recurso por ID sem CT de isolamento, ameaça sem controle, tela sem protótipo ou
+sem estados, CA e CT da spec ausentes do plano.
 """
 from __future__ import annotations
 
@@ -21,7 +23,9 @@ PLACEHOLDER = re.compile(
 )
 ID_CA = re.compile(r"\*\*(CA-\d+)")
 LINHA_RN = re.compile(r"^\|\s*(RN-\d+)\s*\|([^|]*)\|([^|]*)\|", re.M)
-LINHA_CT = re.compile(r"^\|\s*(CT-\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|", re.M)
+LINHA_CT = re.compile(r"^\|\s*(CT-\d+)\s*\|(.*)\|\s*$", re.M)
+ISOLAMENTO = re.compile(r"tenant|isolamento|outro (usu[áa]rio|dono|cliente|empresa|propriet[áa]rio)", re.I)
+RECURSO_POR_ID = re.compile(r"SEG-10|\{id\}|:id\b|\bpor ID\b", re.I)
 VAZIO = re.compile(r"^\s*(\[.*\])?\s*$")
 
 
@@ -32,10 +36,12 @@ def secao(texto: str, titulo_regex: str) -> str:
 
 def conferir(pasta: Path) -> list[str]:
     erros: list[str] = []
+    novos: list[str] = []  # regras de testabilidade: não valem para spec já concluída (escrita antes delas)
     spec_p = pasta / "spec.md"
     if not spec_p.exists():
         return [f"{pasta}: falta spec.md"]
     spec = spec_p.read_text(encoding="utf-8")
+    concluida = bool(re.search(r"\*\*Status:\*\*\s*conclu[ií]da", spec, re.I))
 
     for n, linha in enumerate(spec.splitlines(), 1):
         if PLACEHOLDER.search(linha):
@@ -52,26 +58,61 @@ def conferir(pasta: Path) -> list[str]:
     cas = sorted(set(ID_CA.findall(spec)))
     if not cas:
         erros.append("spec.md: nenhum critério de aceite (**CA-01 ...**)")
-    cts = LINHA_CT.findall(spec)
+    secao_ca = secao(spec, r"crit[ée]rios de aceite")
+    for m in re.finditer(r"^-\s*\*\*(CA-\d+)([^*]*)\*\*(.*)$", secao_ca, re.M):
+        ca, rotulo, corpo = m.groups()
+        if re.search(r"erro|inv[áa]lid|recus", rotulo, re.I) and not re.search(r"[\"“”']", corpo):
+            novos.append(f"spec.md: {ca} é de erro mas não cita a mensagem exata entre aspas")
+
+    for rn, _regra, _fonte in LINHA_RN.findall(spec):
+        if len(re.findall(rf"\b{rn}\b", spec)) < 2:
+            novos.append(f"spec.md: {rn} não é usada por nenhum CA, estado ou tela")
+
+    cts = [(m.group(1), [c.strip() for c in m.group(2).split("|")]) for m in LINHA_CT.finditer(spec)]
     if not cts:
-        erros.append("spec.md: nenhum cenário de teste (linha | CT-01 | CA-01 | ... | prova |)")
+        erros.append("spec.md: nenhum cenário de teste (linha | CT-01 | CA-01 | cenário | entra por | confere |)")
     cobertos: set[str] = set()
-    for ct, ca_ref, _cenario, prova in cts:
-        refs = re.findall(r"CA-\d+", ca_ref)
+    for ct, cel in cts:
+        refs = re.findall(r"CA-\d+", cel[0]) if cel else []
         if not refs:
             erros.append(f"spec.md: {ct} não aponta para nenhum CA")
         for r in refs:
             if r not in cas:
                 erros.append(f"spec.md: {ct} aponta para {r}, que não existe")
             cobertos.add(r)
-        if VAZIO.match(prova):
+        if len(cel) >= 4:  # formato novo: CA | cenário | entra por | confere
+            if VAZIO.match(cel[2]):
+                novos.append(f"spec.md: {ct} sem 'Entra por' (porta de produção do teste)")
+            if VAZIO.match(cel[3]):
+                novos.append(f"spec.md: {ct} sem 'Confere' (efeito observável)")
+        elif len(cel) < 3 or VAZIO.match(cel[2]):  # formato antigo: CA | cenário | prova
             erros.append(f"spec.md: {ct} sem 'Prova'")
     for ca in cas:
         if ca not in cobertos:
             erros.append(f"spec.md: {ca} sem cenário de teste")
+    if RECURSO_POR_ID.search(spec) and not any(ISOLAMENTO.search(" ".join(cel[1:2])) for _ct, cel in cts):
+        novos.append("spec.md: há acesso por ID (SEG-10) mas nenhum CT de isolamento entre tenants/donos")
+
+    # Ameaças: toda linha preenchida precisa de controle, e o controle citado tem de existir.
+    for linha in secao(spec, r"permiss").splitlines():
+        cel = [c.strip() for c in linha.strip().strip("|").split("|")]
+        if linha.lstrip().startswith("|") and len(cel) == 2 and cel[0] and not set(cel[0]) <= set("-: ") and cel[0] != "Ameaça":
+            if not cel[1]:
+                novos.append(f"spec.md: ameaça sem controle: {cel[0][:70]}")
+            for ref in re.findall(r"\b(?:CA|RN)-\d+", cel[1]):
+                if ref.startswith("CA") and ref not in cas or ref.startswith("RN") and not re.search(rf"^\|\s*{ref}\s*\|", spec, re.M):
+                    novos.append(f"spec.md: ameaça cita {ref}, que não existe")
 
     if re.search(r"\*\*Tela:\*\*\s*sim", spec, re.I) and not (pasta / "prototipo.html").exists():
         erros.append("spec.md diz 'Tela: sim', mas falta prototipo.html")
+    if re.search(r"\*\*Tela:\*\*\s*sim", spec, re.I):
+        linhas_tela = [
+            [c.strip() for c in l.strip().strip("|").split("|")]
+            for l in secao(spec, r"telas").splitlines()
+            if l.lstrip().startswith("|") and not re.fullmatch(r"[\s|:-]+", l)
+        ][1:]  # sem o cabeçalho
+        if not any(len(c) >= 4 and c[0] and c[2] and c[3] for c in linhas_tela):
+            novos.append("spec.md: 'Tela: sim', mas a seção Telas não tem tela com estados e CA preenchidos")
 
     plano_p = pasta / "plano.md"
     if plano_p.exists():
@@ -82,9 +123,12 @@ def conferir(pasta: Path) -> list[str]:
         for ca in cas:
             if not re.search(rf"\b{ca}\b", plano):
                 erros.append(f"plano.md: {ca} não está em nenhuma fatia")
+        for ct, _cel in cts:
+            if not re.search(rf"\b{ct}\b", plano):
+                novos.append(f"plano.md: {ct} não está na matriz de rastreabilidade nem em nenhuma fatia")
         if not re.search(r"^###\s*\[[ xX]\]\s*Fatia", plano, re.M):
             erros.append("plano.md: nenhuma fatia no formato '### [ ] Fatia 01 · tag — título'")
-    return erros
+    return erros if concluida else erros + novos
 
 
 def main() -> int:

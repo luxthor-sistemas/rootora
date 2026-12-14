@@ -9,7 +9,7 @@ Use os mecanismos prontos da plataforma (provedor de autenticação, Firebase Au
 
 **Destino de cada item na spec** (cite pelo ID):
 - `[decisão]` — a spec decide o valor/comportamento para esta feature. Vira regra (RN) com fonte; sem resposta na documentação, é pergunta na entrevista.
-- `[CA]` — comportamento que precisa de teste específico. Vira CA com CT e "Prova" quando a feature o toca.
+- `[CA]` — comportamento que precisa de teste específico. Vira CA com CT ("Entra por" e "Confere" preenchidos) quando a feature o toca.
 - `[padrão]` — aplicado sempre que se aplica, sem CT na spec. Na tabela de ameaças, cite "padrão: SEG-xx".
 
 ## Autenticação e sessão

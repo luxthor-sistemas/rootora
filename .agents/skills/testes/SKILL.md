@@ -8,7 +8,8 @@ description: Padrões de teste - nomes com ID do CT, caminho de produção, prov
 ## Princípios
 - Os testes nascem dos CT da spec. Cada CT tem ao menos um teste com o ID no início do nome: `it("CT-04: recusa pedido duplicado", ...)`.
 - Regra de negócio e bug: teste primeiro, falhando pelo motivo certo.
-- O teste confere o que a coluna **"Prova"** pede. Se a prova parecer impossível ou errada, pare e pergunte; não troque por uma verificação mais fácil.
+- O teste entra pela porta de "Entra por" e confere o que "Confere" diz (colunas do CT na spec; em spec antiga, a coluna "Prova"). Se isso parecer impossível ou errado, pare e pergunte; não troque por uma verificação mais fácil.
+- Ao fechar a fatia, registre a evidência de cada CT na matriz do `plano.md` e rode `python3 scripts/harness/rastrear.py docs/specs/<NNN-nome> --fatia <n>`.
 - CT novo descoberto na implementação: acrescente na spec e no plano no mesmo commit.
 - Dados de teste fictícios (`@exemplo.com.br`, nomes inventados). Nunca dado real.
 - Dinheiro em inteiro (centavos) ou decimal com escala; nunca comparar `float`.

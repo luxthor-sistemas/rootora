@@ -110,10 +110,20 @@ if [ -f pyproject.toml ] && { [ ${#arquivos[@]} -eq 0 ] || printf '%s\n' "${arqu
   command -v pytest >/dev/null 2>&1 && rodar "pytest" pytest -q -x
 fi
 
-# ---------- Specs ----------
-mapfile -t specs < <(printf '%s\n' "${arquivos[@]}" | grep -oE '^docs/specs/[^/_][^/]*' | sort -u)
+# ---------- Specs e rastreabilidade ----------
+# Specs tocadas pelos arquivos informados e, sempre, a da branch feat/<NNN-nome> (os testes mudam sem mexer na spec).
+mapfile -t specs < <({
+  [ ${#arquivos[@]} -gt 0 ] && printf '%s\n' "${arquivos[@]}" | grep -oE '^docs/specs/[^/_][^/]*'
+  ramo=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+  case "$ramo" in feat/*) echo "docs/specs/${ramo#feat/}" ;; esac
+} | sort -u)
 for s in "${specs[@]}"; do
-  [ -n "$s" ] && [ -d "$s" ] && rodar "spec $s" python3 scripts/harness/verificar_spec.py "$s"
+  [ -n "$s" ] && [ -d "$s" ] || continue
+  rodar "spec $s" python3 scripts/harness/verificar_spec.py "$s"
+  if [ -f "$s/plano.md" ]; then
+    if [ "$modo" = "completo" ]; then rodar "rastreio $s" python3 scripts/harness/rastrear.py "$s" --final
+    else rodar "rastreio $s" python3 scripts/harness/rastrear.py "$s"; fi
+  fi
 done
 
 [ ${#resumo[@]} -eq 0 ] && resumo+=("nada a verificar para estes arquivos")

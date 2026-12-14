@@ -1,4 +1,14 @@
 # Configuração do Codex para este projeto (vale quando o projeto é confiável).
+# Autonomia: comandos e edições rodam sem pedir dentro do sandbox (escrita só no workspace e no /tmp).
+# O Codex pede aprovação só para sair do sandbox; o guard.sh (hooks.json) continua bloqueando o que é perigoso.
+# Rede desligada no sandbox: instalar pacotes, git fetch/push e gh pedem aprovação. Para liberar (o Codex não
+# filtra domínio no projeto, então qualquer comando passa a alcançar a internet): network_access = true.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
 # Subagentes: no máximo 3 em paralelo e sem subagente criando subagente (controle de custo).
 [agents]
 max_threads = 3
