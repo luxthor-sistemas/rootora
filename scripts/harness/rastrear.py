@@ -60,12 +60,11 @@ def git(*args: str) -> str:
 
 
 def base_da_branch() -> str:
-    for ref in ("origin/main", "origin/master", "main", "master"):
-        if git("rev-parse", "-q", "--verify", ref).strip():
-            b = git("merge-base", ref, "HEAD").strip()
-            if b:
-                return b
-    return ""
+    r = subprocess.run(
+        ["bash", str(RAIZ / "scripts/harness/base.sh"), "merge-base", str(RAIZ)],
+        cwd=RAIZ, capture_output=True, text=True,
+    )
+    return r.stdout.strip() if r.returncode == 0 else ""
 
 
 def conferir_teste(linha: dict[str, str], erros: list[str]) -> None:
@@ -119,6 +118,7 @@ def conferir_evidencia(linha: dict[str, str], erros: list[str]) -> None:
 def testes_enfraquecidos(plano: str, erros: list[str]) -> None:
     base = base_da_branch()
     if not base:
+        erros.append("base de integração não encontrada; não foi possível verificar testes enfraquecidos")
         return
     nomes = git("diff", "--name-only", base).split()
     for arq in nomes:

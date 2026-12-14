@@ -13,3 +13,9 @@ android/app/google-services.json
 android/app/debug.keystore
 android/app/release.keystore
 android/keystore.properties
+
+# Proteções após realocação do mobile.
+apps/mobile/android/app/google-services.json
+apps/mobile/android/app/debug.keystore
+apps/mobile/android/app/release.keystore
+apps/mobile/android/keystore.properties

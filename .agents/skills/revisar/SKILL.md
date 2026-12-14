@@ -8,7 +8,7 @@ A revisão bloqueia só quatro coisas: spec não cumprida, regra inegociável vi
 
 ## 0. Preparar
 - Mudanças não commitadas: commite antes. A revisão é sempre de um commit.
-- Só antes da primeira rodada: integre a `main` (`git fetch origin` e, se `origin/main` não é ancestral de HEAD, `git merge --no-edit origin/main`). Conflito: `git merge --abort` e pergunte ao responsável se você resolve num commit próprio ou se segue sem integrar. Nunca deixe a árvore em merge.
+- Resolva a integração: `base=$(bash scripts/harness/base.sh nome)`; erro bloqueia. Só antes da primeira rodada: integre a branch configurada (`git fetch origin`; `base_ref=$(bash scripts/harness/base.sh ref)`; se `git merge-base --is-ancestor "$base_ref" HEAD` não passar, `git merge --no-edit "$base_ref"`). Nunca integre a main na feature da 2.0 por padrão. Conflito: `git merge --abort` e pergunte ao responsável se você resolve num commit próprio ou se segue sem integrar. Nunca deixe a árvore em merge.
 - `bash scripts/harness/trilha.sh`: `trilha=nenhuma|padrao|critica` e `revisor=qa|qa-critico`. `nenhuma`: informe e pare.
 - `bash scripts/harness/check.sh completo` uma vez (inclui `rastrear.py --final`). Vermelho: devolva ao `dev`; não gaste QA em código que não passa. Registre o resultado e o commit no `revisao.md`: o QA não roda de novo.
 - `bash scripts/harness/risco.sh`: guarde a saída para o QA. `risco=nenhum` dispensa só o passo de risco; a conformidade roda sempre.
@@ -21,7 +21,7 @@ A revisão bloqueia só quatro coisas: spec não cumprida, regra inegociável vi
 - Último veredito BLOQUEADO → rodada de **confirmação** (ver passo 3).
 
 ## 2. Acionar o QA
-Passe a cada acionamento: os `passos` pedidos, a trilha, a saída do `risco.sh`, o caminho da spec, o commit base (`git merge-base origin/main HEAD`) e, na confirmação, o `revisao.md` e o commit da rodada anterior. Não cole o diff.
+Passe a cada acionamento: os `passos` pedidos, a trilha, a saída do `risco.sh`, o caminho da spec, o commit base (`bash scripts/harness/base.sh merge-base`) e, na confirmação, o `revisao.md` e o commit da rodada anterior. Não cole o diff.
 
 | `revisor=` | Acionamentos (em paralelo quando há dois) |
 |---|---|
@@ -48,7 +48,7 @@ Com os retornos:
 - Registre no `revisao.md`: "Aceite: <resposta> em <data>". A revisão confere o código contra a spec; o aceite confere se a spec era o que ele queria.
 
 ## 5. PR
-- Só com APROVADO no commit atual **e** aceite registrado. Se a `main` andou, integre de novo; merge limpo não pede nova rodada, conflito resolvido pede confirmação só sobre ele.
+- Só com APROVADO no commit atual **e** aceite registrado. Se a integração configurada andou, integre de novo; merge limpo não pede nova rodada, conflito resolvido pede confirmação só sobre ele.
 - `bash scripts/harness/check.sh completo` verde (se não rodou neste commit).
-- Abra o PR (se o `gh` estiver disponível e o responsável quiser) com o modelo `.github/pull_request_template.md`, incluindo "Revisão: <n> rodadas, APROVADO em <commit>; <c>/<t> CA conferidos; aceite em <data>". Não faça merge.
+- Abra o PR para a integração configurada (`gh pr create --base "$base"`, se o `gh` estiver disponível e o responsável quiser) com o modelo `.github/pull_request_template.md`, incluindo "Revisão: <n> rodadas, APROVADO em <commit>; <c>/<t> CA conferidos; aceite em <data>". Não faça merge.
 - Atualize `docs/roadmap.md` (em revisão) e a spec (concluída, após o merge pelo responsável).

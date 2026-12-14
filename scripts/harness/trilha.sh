@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 # Classifica a mudança da branch atual: trilha=nenhuma | padrao | critica, seguida dos arquivos alterados.
-# Base: merge-base com origin/main (ou main/master local). Inclui mudanças não commitadas.
+# Base: integração configurada em .agents/base-branch.txt. Inclui mudanças não commitadas.
 root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$root" || exit 1
 
-base=""
-for ref in origin/main origin/master main master; do
-  if git rev-parse -q --verify "$ref" >/dev/null 2>&1; then
-    base=$(git merge-base "$ref" HEAD 2>/dev/null) && break
-  fi
-done
+aqui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+base=$(bash "$aqui/base.sh" merge-base "$root") || { echo "trilha: base não encontrada; revisão bloqueada" >&2; exit 1; }
 
 arquivos=$({
   [ -n "$base" ] && git diff --name-only "$base"...HEAD 2>/dev/null

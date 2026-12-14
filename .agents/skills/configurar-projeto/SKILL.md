@@ -5,7 +5,7 @@ description: Configura o harness para o projeto real - preenche Projeto e Comand
 
 Trabalho de inspeção, sem entrevista. Pergunte só o que não dá para descobrir no repositório, tudo de uma vez no fim.
 
-Os arquivos das seções 3 a 5 (`scripts/check.local.sh`, `.agents/trilha-*.txt`, `.agents/protegidos.txt`) controlam as proteções do harness: o guard pede confirmação ao responsável para cada um (no Codex, bloqueia). Prepare todas as mudanças, mostre-as juntas e só então grave. Se a sessão foi aberta com `HARNESS_AUTORIZAR_CONFIG=1`, grava direto.
+Os arquivos das seções 3 a 5 (`scripts/check.local.sh`, `.agents/trilha-*.txt`, `.agents/protegidos.txt`, `.agents/base-branch.txt`) controlam as proteções do harness: o guard pede confirmação ao responsável para cada um (no Codex, bloqueia). Prepare todas as mudanças, mostre-as juntas e só então grave. Se a sessão foi aberta com `HARNESS_AUTORIZAR_CONFIG=1`, grava direto.
 
 ## 1. Ler
 `docs/product-overview.md`, `docs/architecture.md`, `README.md`, `.env.example`, manifestos e scripts (`package.json` de cada pacote, `app.json`/`app.config.*`, `eas.json`, `firebase.json`, `firestore.rules`, `build.gradle*`, `pyproject.toml`), workflows de CI e a árvore até 3 níveis (sem `node_modules`, `build`, `dist`, `.git`). Use busca; não abra arquivo grande inteiro.
@@ -19,6 +19,7 @@ Faltando `product-overview.md` ou `architecture.md` preenchidos: anote como lacu
 - Não altere o bloco entre os marcadores `harness:ferramenta`: o instalador o reescreve a cada atualização.
 
 ## 3. Verificação rápida
+- Confira a integração em `.agents/base-branch.txt` com `bash scripts/harness/base.sh nome` e `bash scripts/harness/base.sh ref`; não substitua por main. Confirme que PRs, risco, trilha e rastreio usam essa base. Ao atualizar o núcleo, confira novamente esses ajustes.
 - `bash scripts/harness/check.sh` precisa rodar algo útil e terminar em poucos minutos. Se não roda nada, ou demora demais, proponha (e, com ok, crie) um script `"check"` no `package.json` que use os arquivos alterados: `vitest related --run $HARNESS_ARQUIVOS` ou `jest --findRelatedTests $HARNESS_ARQUIVOS`, mais typecheck e lint.
 - Projeto que precisa de emulador, ordem entre pacotes ou outra linguagem: crie `scripts/check.local.sh` mínimo.
 

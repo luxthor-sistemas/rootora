@@ -12,7 +12,7 @@ Fonte das regras deste repositório. O que depende da ferramenta (comandos, suba
   - `src/hooks`, `src/domain`, `src/services`, `src/native`: fluxos, regras, Firebase e ponte nativa; testes Jest junto ao código.
   - `android/`: código Kotlin, incluindo legado de bloqueio a retirar; testes em `android/app/src/test/`.
   - `firestore.rules`, `docs/`, `docs/specs/`, `docs/adr/`, `docs/legal/`: regras de acesso e documentação oficial.
-- **Integração:** `release/rootora-2.0`; antes de iniciar features, adaptar a base fixa main dos scripts/skills conforme `docs/architecture/harness-configuration.md`. Nenhuma mudança de produção.
+- **Integração:** `release/rootora-2.0`; fonte única em `.agents/base-branch.txt`; resolver via `bash scripts/harness/base.sh nome`. Fluxo de integração e limites em `docs/architecture/harness-configuration.md`. Nenhuma mudança de produção.
 
 ## Comandos
 
@@ -21,7 +21,7 @@ Fonte das regras deste repositório. O que depende da ferramenta (comandos, suba
 - Instalar: `npm ci` (Node 22.11 ou mais recente).
 - Rodar local: `npm start` (Metro) e `npm run android` em outro terminal; `npm run android:wsl` com Metro no WSL2 e emulador no Windows.
 - Testes de um arquivo: `npm test -- --runTestsByPath src/services/auth.test.ts`
-- Kotlin: `(cd android && ./gradlew test)`. Fora do `check.sh`: rodam no CI (job `kotlin` de `.github/workflows/harness.yml`) quando há mudança em `android/**`. Mudança que envolve bloqueio, permissões ou notificações também é validada em aparelho físico.
+- Kotlin: `(cd android && ./gradlew test)`. Fora do `check.sh`: rodam no CI (job `kotlin` de `.github/workflows/harness.yml`) quando há mudança em `android/**`. Mudança que envolve bloqueio, permissões ou notificações também é validada em aparelho físico. Localmente, check.sh roda Gradle quando mudanças nativas são detectadas; o CI usa o job kotlin.
 
 O `check.sh` detecta Node, Gradle e Python sozinho e devolve só as falhas (log completo em `.harness/ultimo-check.log`). Se o projeto precisar de outra coisa, crie `scripts/check.local.sh`.
 
@@ -37,6 +37,7 @@ Feature com tela, várias regras ou documentos do cliente: especificação e pro
 | "Onde estamos? O que falta?" | — | `status` |
 
 - **Trilha crítica** quando a mudança toca algum caminho de `.agents/trilha-critica.txt` (autenticação, permissões, regras do Firebase, pagamento, migrations, infra, CI, harness). Muda só o rigor da revisão, não o fluxo.
+- Uma feature por vez, backend e contratos antes do frontend. Toda branch de feature parte da integração configurada e todo PR de feature tem essa base.
 - Uma feature = uma branch `feat/<NNN-nome>` = uma pasta `docs/specs/<NNN-nome>/` com `spec.md`, `plano.md`, `prototipo.html` (se tem tela) e `revisao.md`.
 - Fatia = 1 commit (ou poucos) na branch, com seus testes. O estado vive no `plano.md`, não no histórico da conversa.
 
@@ -49,7 +50,7 @@ Execução: editar, testar, instalar o que já está no lockfile, commitar, faze
 Pare e pergunte ao responsável só quando:
 1. a spec não cobre uma regra de negócio, ou parece errada (nunca invente regra);
 2. a mudança aumentaria o escopo da spec;
-3. a ação é irreversível ou sai do repositório (deploy, dados reais, push na `main`, apagar dados). Push da branch da feature e PR não contam;
+3. a ação é irreversível ou sai do repositório (deploy, dados reais, push em branch protegida (`main`, integração, histórico), apagar dados). Push da branch da feature e PR não contam;
 4. precisa de dependência nova com impacto relevante (tamanho, licença, segurança).
 
 Ao perguntar, traga a sua recomendação e o motivo. Uma pergunta por vez.
@@ -62,7 +63,7 @@ Ao perguntar, traga a sua recomendação e o motivo. Uma pergunta por vez.
 4. Comportamento novo ou alterado vem com teste. Cada CT da spec tem um teste com o ID no nome (`CT-03: ...`).
 5. Migration ou regra de dados já aplicada não é editada; crie uma nova.
 6. Não altere arquivos listados em `.agents/protegidos.txt` (o hook bloqueia). Se um parecer errado, descreva a divergência.
-7. Não faça push na `main`, push forçado, merge de PR nem deploy. O responsável faz.
+7. Não faça push direto na `main`, na integração configurada ou em `archive/*`, não apague essas branches, não faça push forçado, merge de PR nem deploy. O responsável faz.
 8. Não declare pronto com `check.sh` falhando. Se não conseguir resolver em 3 tentativas, pare e explique.
 9. Mudança de regra, valor ou critério na `spec.md` durante a implementação só com confirmação do responsável, citando "decisão do responsável em AAAA-MM-DD".
 

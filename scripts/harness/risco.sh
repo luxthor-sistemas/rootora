@@ -8,11 +8,8 @@
 root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$root" || exit 1
 
-base=""
-for ref in origin/main origin/master main master; do
-  git rev-parse -q --verify "$ref" >/dev/null 2>&1 && { base=$(git merge-base "$ref" HEAD 2>/dev/null) && break; }
-done
-[ -z "$base" ] && { echo "risco=presente"; echo "base não encontrada: leia o diff inteiro"; exit 0; }
+aqui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+base=$(bash "$aqui/base.sh" merge-base "$root") || { echo "risco=presente"; echo "base não encontrada: revisão bloqueada" >&2; exit 1; }
 
 ignorar='\.(md|mdx|txt|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|css|scss|sass|less|snap|map|lock)$|(^|/)(package-lock\.json|pnpm-lock\.yaml|bun\.lockb?|go\.sum)$|^docs/|(^|/)(__snapshots__|__fixtures__|fixtures|dist|build|generated|\.harness)/|\.(test|spec)\.[a-z]+$|(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.(py|go)$|Test\.(java|kt)$'
 alto_caminho='(auth|login|session|permiss|roles?|acl|polic|guard|middleware|token|crypt|secret|password|senha|webhook|payment|pagamento|billing)|(^|/)(api|routes?|controllers?|handlers?|endpoints?|resolvers?|functions|repositor[a-z]*|dao|queries|schema|models?|migrations?)/|\.(rules|sql)$|(^|/)\.env|^\.github/|^scripts/harness/|Dockerfile|(^|/)(package\.json|firebase\.json|app\.json|app\.config\.[cm]?[jt]s|eas\.json|tsconfig[^/]*\.json|docker-compose[^/]*\.ya?ml)$'

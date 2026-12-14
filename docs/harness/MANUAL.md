@@ -126,3 +126,7 @@ retomar ─▶ status
 - **De tempos em tempos:** abra `docs/pendencias.md`. A revisão grava ali sozinha as melhorias que notou (não bloqueiam o PR); acumuladas, viram um `ajuste-rapido`; regras para o harness viram mudança numa skill do `~/harness-core`.
 - **Mudar o harness** (skill, modelo, script): edite em `~/harness-core/nucleo`, rode `bash testes/instalacao.sh`, commite e reinstale nos projetos (manter). Não edite as skills do núcleo dentro do projeto: a reinstalação sobrescreve. Skill própria do projeto (nome diferente) pode ser editada à vontade.
 - **Trocar de modelo:** `~/harness-core/nucleo/.agents/modelos.toml`, depois reinstale. Exceção num projeto: `.agents/modelos.local.toml` e `python3 scripts/harness/gerar_agentes.py`.
+
+## Adaptação Rootora 2.0
+
+A integração desta versão é `release/rootora-2.0`, definida em `.agents/base-branch.txt`. Use `bash scripts/harness/base.sh nome` para obter a branch e `bash scripts/harness/base.sh merge-base` para a base do diff. Features e ajustes partem da integração; PRs apontam para ela. Main é produção; archive/rootora-1.0 é histórico. Não enviar push direto ou apagar branches protegidas. Veja `docs/architecture/harness-configuration.md` para checks, limites e pendências da configuração específica. Revise essas adaptações depois de cada atualização do núcleo.

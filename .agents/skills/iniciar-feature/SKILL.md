@@ -8,11 +8,12 @@ Entrada: o que o responsável passou ao chamar a skill.
 
 ## 1. Árvore e branch base
 - `git status --porcelain`: mudança não commitada, pare e mostre.
-- `git fetch origin` (se houver remoto). Se existe `origin/feat/<NNN-nome>` (spec publicada pelo chat), pule a troca para a `main` e vá ao passo 2, caso "publicada pelo chat".
-- Senão: `git switch main && git pull --ff-only`.
+- Resolva a integração com `base=$(bash scripts/harness/base.sh nome)`; se falhar, pare. Neste projeto é `release/rootora-2.0`. Nunca use a `main` como base de feature da 2.0.
+- `git fetch origin` (se houver remoto). Se existe `origin/feat/<NNN-nome>` (spec publicada pelo chat), pule a troca para a integração e vá ao passo 2, caso "publicada pelo chat".
+- Senão: `git switch "$base" && git pull --ff-only` (sem remoto, só `git switch "$base"`). Se não existir a branch local e existir no remoto, crie rastreando `origin/$base`. Não prossiga se a integração falhar.
 
 ## 2. Obter a spec
-- **Publicada pelo chat na branch `origin/feat/<NNN-nome>`:** `git switch feat/<NNN-nome>` (cria a local rastreando o remoto) e `git pull --ff-only`. Confira que `docs/specs/<NNN-nome>/spec.md` está lá e que `prototipo.html` existe se a spec diz "Tela: sim". Não mova nada. Pule o "Branch e registro" que cria a branch: ela já existe.
+- **Publicada pelo chat na branch `origin/feat/<NNN-nome>`:** confira que pertence à linha de integração 2.0 (a base comum inclui a fundação 2.0); se foi criada da main antiga, pare e informe. `git switch feat/<NNN-nome>` (cria a local rastreando o remoto) e `git pull --ff-only`. Confira que `docs/specs/<NNN-nome>/spec.md` está lá e que `prototipo.html` existe se a spec diz "Tela: sim". Não mova nada. Pule o "Branch e registro" que cria a branch: ela já existe.
 - **Veio do chat por download:** aceite o caminho em qualquer pasta (ex.: `~/Downloads/spec.md`). Procure `prototipo.html` ao lado. Sem número: próximo livre em `docs/specs/`, conferido com `docs/roadmap.md`. Mova para `docs/specs/<NNN-nome>/`.
 - **Já está em `docs/specs/<NNN-nome>/`:** use.
 - **Não há spec e a feature é pequena** (até 3 CA, sem tela nova, sem trilha crítica): especifique aqui. Entrevista curta, uma pergunta por vez com a sua recomendação, e grave no modelo `docs/specs/_modelo/spec.md`. Fonte das regras: "decisão do responsável em <data de hoje>".

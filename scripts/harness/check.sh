@@ -80,11 +80,13 @@ for dir in "${pacotes[@]}"; do
   elif [ -f "$dir/yarn.lock" ] || [ -f yarn.lock ]; then pm=yarn
   elif [ -f "$dir/bun.lockb" ] || [ -f "$dir/bun.lock" ]; then pm=bun
   else pm=npm; fi
-  command -v "$pm" >/dev/null 2>&1 || { resumo+=("aviso $dir: $pm não instalado; pulado"); continue; }
+  command -v "$pm" >/dev/null 2>&1 || { resumo+=("FALHA $dir: $pm não instalado"); falhou=1; continue; }
   if [ ! -d "$dir/node_modules" ] && [ ! -d node_modules ]; then
-    resumo+=("aviso $dir: dependências não instaladas ($pm install); pulado"); continue
+    resumo+=("FALHA $dir: dependências não instaladas ($pm install)"); falhou=1; continue
   fi
-  scripts=$(jq -r '.scripts // {} | keys[]' "$pj" 2>/dev/null)
+  if ! scripts=$(jq -r '.scripts // {} | keys[]' "$pj" 2>/dev/null); then
+    resumo+=("FALHA $dir: jq ausente ou package.json inválido"); falhou=1; continue
+  fi
   tem() { grep -qx "$1" <<<"$scripts"; }
   if [ "$modo" = "rapido" ] && tem check; then
     rodar "$dir check" env -C "$dir" CI=true "$pm" run check
@@ -104,6 +106,18 @@ if [ -x ./gradlew ] && { [ ${#arquivos[@]} -eq 0 ] || printf '%s\n' "${arquivos[
   if [ "$modo" = "completo" ]; then rodar "gradle build" ./gradlew -q build; else rodar "gradle test" ./gradlew -q test; fi
 fi
 
+# ---------- Rootora: Gradle Android (local; CI tem job kotlin com JDK) ----------
+if [ "${GITHUB_ACTIONS:-false}" != true ] && [ -f android/gradlew ]; then
+  nativos=$(printf '%s\n' "${arquivos[@]}")
+  if [ "${#arquivos[@]}" -eq 0 ]; then
+    base=$(bash scripts/harness/base.sh merge-base "$root") || { echo "FALHA: base de integração não encontrada" >&2; exit 1; }
+    nativos=$({ git diff --name-only "$base"...HEAD; git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)
+  fi
+  if grep -Eq '^(android/|package\.json$|package-lock\.json$|react-native\.config\.js$)' <<<"$nativos"; then
+    rodar "android Kotlin" bash -c 'cd android && ./gradlew :app:testDebugUnitTest'
+  fi
+fi
+
 # ---------- Python ----------
 if [ -f pyproject.toml ] && { [ ${#arquivos[@]} -eq 0 ] || printf '%s\n' "${arquivos[@]}" | grep -q '\.py$'; }; then
   command -v ruff >/dev/null 2>&1 && rodar "ruff" ruff check .
@@ -114,11 +128,12 @@ fi
 # Specs tocadas pelos arquivos informados e, sempre, a da branch feat/<NNN-nome> (os testes mudam sem mexer na spec).
 mapfile -t specs < <({
   [ ${#arquivos[@]} -gt 0 ] && printf '%s\n' "${arquivos[@]}" | grep -oE '^docs/specs/[^/_][^/]*'
-  ramo=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+  ramo=${GITHUB_HEAD_REF:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null)}
   case "$ramo" in feat/*) echo "docs/specs/${ramo#feat/}" ;; esac
 } | sort -u)
 for s in "${specs[@]}"; do
-  [ -n "$s" ] && [ -d "$s" ] || continue
+  [ -n "$s" ] || continue
+  if [ ! -d "$s" ]; then resumo+=("FALHA $s: pasta da spec ausente"); falhou=1; continue; fi
   rodar "spec $s" python3 scripts/harness/verificar_spec.py "$s"
   if [ -f "$s/plano.md" ]; then
     if [ "$modo" = "completo" ]; then rodar "rastreio $s" python3 scripts/harness/rastrear.py "$s" --final
@@ -130,7 +145,9 @@ done
 printf '%s\n' "${resumo[@]}"
 if [ "$falhou" -eq 1 ]; then
   # Só a saída dos passos que falharam, com limite por passo (economia de contexto).
-  limite=$(( 70 / ${#falhas_log[@]} )); [ "$limite" -lt 15 ] && limite=15
+  limite=70
+  if [ "${#falhas_log[@]}" -gt 0 ]; then limite=$(( 70 / ${#falhas_log[@]} )); fi
+  [ "$limite" -lt 15 ] && limite=15
   for item in "${falhas_log[@]}"; do
     rotulo="${item%%|*}"; arq="${item#*|}"
     echo "--- $rotulo (últimas linhas; completo em $log) ---"

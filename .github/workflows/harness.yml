@@ -5,7 +5,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, release/rootora-2.0]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -40,10 +40,11 @@ jobs:
           fi
 
   verificar:
-    if: ${{ hashFiles('**/package.json') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
@@ -76,11 +77,11 @@ jobs:
         run: |
           if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "android=true" >>"$GITHUB_OUTPUT"   # sem base confiável: roda
-          elif git diff --name-only "$BASE" HEAD -- android/ | grep -q .; then
+          elif git diff --name-only "$BASE" HEAD -- android/ package.json package-lock.json react-native.config.js | grep -q .; then
             echo "android=true" >>"$GITHUB_OUTPUT"
           else
             echo "android=false" >>"$GITHUB_OUTPUT"
-            echo "Nada mudou em android/; testes Kotlin pulados."
+            echo "Nenhuma mudança Android ou nas dependências nativas; testes Kotlin pulados."
           fi
       # O build Android do React Native lê o plugin do Gradle e os módulos nativos de node_modules.
       - if: steps.mudou.outputs.android == 'true'
