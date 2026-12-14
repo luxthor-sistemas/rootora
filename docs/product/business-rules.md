@@ -12,3 +12,14 @@ Baseline; regras detalhadas/valores ainda não confirmados ficam na spec.
 - RN-T08: feedback interno voluntário e separado de avaliação pública; nenhuma seleção de usuários por nota para review nativo. Ver feedback-review.md.
 - RN-T09: excluir conta exige confirmação/reautenticação e processamento seguro; assinatura e exclusão têm jornadas distintas.
 - RN-T10: nenhum dado V1 real é apagado pela reconstrução de documentação; reset/migração requer decisão explícita. A premissa é zero usuários ativos, não banco vazio.
+
+## Integração entre módulos (propostas a consolidar nas specs)
+- RN-T11: tarefa sem data fica fora das instâncias diárias até ser planejada; toda atividade agendada possui origem e identidade estáveis.
+- RN-T12: ao editar plano de treino/refeição/rotina, preservar registros já realizados e suas referências; mudanças em série distinguem passado e ocorrências futuras.
+- RN-T13: lista de compras derivada de refeições exige revisão; agregar quantidades somente com unidade compatível e não sobrescrever itens manuais/comprados sem escolha.
+- RN-T14: não completar atividade por inferência de uso de tela ou ausência de evento; registro manual e observação automatizada têm origem explícita.
+- RN-T15: sem conexão, IA e transações críticas não confirmam ações; sincronização eventual de funções suportadas mostra pendência e conflito.
+- RN-T16: progresso é específico por domínio e período; não apresentar score clínico ou comparar usuários.
+- RN-T17: se o usuário recusar uma proposta, nenhuma operação de domínio daquela proposta é executada. Edição material exige revisão da proposta resultante.
+
+Detalhamento: [especificação funcional](functional-specification.md). Os IDs RN-T são referências macro, não critérios finais de uma feature.

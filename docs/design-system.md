@@ -39,5 +39,8 @@ Perfil e privacidade acessíveis por cabeçalho. Permissões solicitadas no cont
 ## Jornadas e estados
 Onboarding: propósito → objetivos/disponibilidade → primeira rotina → início; permissões opcionais explicadas separadamente. Hoje: sem atividades mostra criar plano; offline mostra dados disponíveis e pendências; erros preservam entradas. Rotina: reagendar não apaga histórico. Assessor: digitando/gerando, proposta estruturada com diferenças e impacto, confirmar/recusar, erro e quota; nenhuma escrita silenciosa. Uso: sem permissão, sem dados, cobertura parcial e zero medido são distintos. Saúde: editar plano, registrar execução, indicar limitações; sem diagnóstico. Feedback interno: 1–5 estrelas com texto e categorias, enviar/cancelar, erro e confirmação. Avaliação da loja usa UI nativa não customizada, independente da pesquisa; sem botão manual na proposta atual.
 
+## Mapa de telas e integração
+Consultar [mapa de telas e jornadas](design/screen-map.md) para todos os módulos do superapp. Treinos, refeições, compras, hidratação e sono ficam em Minha vida e se conectam às atividades de Hoje/Rotina; não criar navegação paralela nem duplicar cadastros. Assessor é destino único e suas propostas apresentam prévia das alterações. Cada protótipo futuro deve representar as jornadas próprias do módulo e o retorno à rotina.
+
 ## Protótipos
 [Conceito de navegação](design/prototipos/conceito-rootora.html) e [feedback interno](design/prototipos/feedback.html) são simulações, não especificações aprovadas nem UI de produção. Cada feature de tela exige protótipo e estados próprios na spec.

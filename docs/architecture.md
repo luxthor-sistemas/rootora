@@ -57,3 +57,17 @@ Retirar bloqueio e todos os caminhos nativos/JS dependentes; separar pacote de U
 
 ## Decisões
 ADRs 0001–0012 em docs/adr; status em cada arquivo. As decisões de produto sobre descontinuação do bloqueio e ausência de usuários ativos são premissas; a arquitetura-alvo exige aprovação antes da fundação.
+
+## Integração funcional do superapp
+
+O contrato de integração é o motor de rotina, não a UI nem a IA. Módulos de domínio (tasks, habits, workouts, nutrition, shopping, focus, hydration, sleep, digital-wellbeing) expõem casos de uso próprios; routine cria referências planejadas e recebe resultados por fachadas. Hoje/Evolução são consultas/projeções, não novos registros. Consultar [especificação funcional](product/functional-specification.md) para responsabilidades e jornadas.
+
+| Fluxo | Autoridade / efeito |
+|---|---|
+| Planejar treino/refeição | domínio versiona plano; rotina cria/atualiza instâncias futuras autorizadas |
+| Executar atividade | domínio grava realização; rotina vincula resultado sem duplicar contagem |
+| Refeição → compras | nutrição calcula candidatos por ingredientes; compras revisa e persiste após confirmação |
+| IA → proposta → aprovação | assessor guarda proposta; caso de uso de domínio valida e executa; resultado auditável |
+| Relatórios | projeções determinísticas de registros válidos com cobertura, versão e período |
+
+Para operações multi-módulo, validar referências e autorização no serviço de aplicação, definir atomicidade ou reconciliação explícita e idempotência na spec. Não permitir que cada módulo escreva diretamente nas coleções privadas dos demais. Não criar microserviços nem infraestrutura adicional por domínio.

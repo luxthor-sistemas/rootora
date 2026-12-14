@@ -30,3 +30,12 @@ Resumo por data, timezone, janela, cobertura (complete/partial/unavailable), ver
 Cada operação tem uma autoridade de escrita; não misturar Admin SDK e gravações cliente para o mesmo campo crítico. Cliente offline mostra cache e pendência; comandos de API offline entram em fila local persistente, idempotencyKey, version/expectedVersion e confirmação de servidor; conflito 409 exige recarregar/reaplicar explicitamente. Dados simples aprovados podem usar cache do SDK com regras testadas. Não expor saúde em cache desprotegido; avaliar armazenamento local e limpeza no logout. Definir políticas por entidade na spec antes de habilitar offline.
 
 Índices compostos por consulta, limit/cursor, timestamps servidor, contadores derivados, transações/batch dentro de limites. Sem arrays crescentes ou listeners irrestritos. Regras negam por default; acesso direto é allowlist, coleções privadas server-only. Admin SDK exige autorização explícita por caminho e UID. Exclusão de conta abrange subcoleções, feedbacks e fornecedores conforme retenção legal; reautenticar antes de iniciar job idempotente. Sem reset automático de dados existentes; novo schema em ambiente dev primeiro.
+
+## Referências de integração (contrato conceitual)
+- Tarefa/hábito/plano têm ID estável; atividade referencia origem e versão quando relevante. Tarefa sem agendamento não exige RoutineActivity.
+- WorkoutSession referencia workoutPlanId/versão, atividade quando vinculada e conjunto de exercícios realizados; não copiar a sessão em outro log de domínio para calcular métricas.
+- MealLog referencia refeição/plano e versão se houver; itens derivados de compras guardam referência de origem suficiente para revisar duplicidade, sem tornar compras dependente do histórico de refeições.
+- ExecutionLog referencia evento de domínio com sourceId/sourceType e chave idempotente; o mesmo fato não gera dois resultados contabilizados. Decidir na spec se é referência de conclusão ou projeção, não segunda fonte de verdade.
+- Hidratação registra volume/unidade e instante; sono guarda intervalo ou dados parciais com fuso e origem manual/importada quando suportada. Não converter falta de dados em zero.
+- Planos editados não sobrescrevem a versão usada em sessões/realizações passadas. Agregações podem ser reprocessadas a partir de registros e critérios versionados.
+Campos físicos, índices, retenção, regras de exclusão e transação são definidos na spec de cada módulo, sem antecipar coleções desnecessárias.

@@ -32,3 +32,15 @@ Regras determinísticas detectam oportunidades (ex.: janela de uso elevada em re
 
 ## Avaliação e custos
 Mock determinístico em CI; suíte versionada de casos de autorização cruzada, instrução maliciosa, falta de dados, conflito, saúde, alucinação e quota; testes reais controlados fora do CI normal, comparar qualidade/latência/custo antes de mudar modelo. Orçamento por UID e global, cap de entrada/saída/ferramentas, limites de concorrência, circuit breaker e alertas. Não prometer interações ilimitadas. Fornecedor/modelo e retenção de conversas ficam pendentes de validação. Sem vector DB ou multiagente no núcleo.
+
+## Casos de uso integrados e qualidade de resposta
+| Pedido | Contexto permitido | Resultado esperado |
+|---|---|---|
+| Organize minha semana | disponibilidade, atividades e preferências | proposta de agenda com durações, conflitos e descanso |
+| Tenho pouco tempo para treinar | perfil/limitações e catálogo aprovado | proposta de treino compatível com tempo/equipamentos, revisável |
+| Planeje minhas refeições | preferências e restrições informadas | opções editáveis, com ingredientes e ressalvas; dados quantitativos verificados |
+| Gere a lista de compras | refeições escolhidas e lista alvo autorizada | itens/unidades consolidados para revisão, sem gravar antes de aprovação |
+| Estou procrastinando | tarefa/contexto voluntário, uso agregado se permitido | alternativa curta e timer voluntário, sem interceptação |
+| O que posso melhorar? | execução e cobertura por domínio | interpretação dos registros e ações concretas, sem diagnóstico |
+
+O assessor deve funcionar também quando só um domínio está habilitado: explicar dados insuficientes e não exigir todos os consentimentos. Para plano/execução/compra usar ferramentas dos módulos correspondentes; não gerar SQL, caminhos Firestore ou comandos arbitrários. Testar os fluxos integrados com dados fictícios, incluindo proposta que altera mais de um módulo, rejeição, revogação, conflito de versão e retry.

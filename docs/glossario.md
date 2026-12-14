@@ -18,3 +18,10 @@
 | Feedback interno | Nota/comentário enviado ao Rootora, não avaliação de loja | 2.0 |
 | Avaliação pública | Avaliação registrada pela própria loja; nota não acessível ao app pelo fluxo nativo | 2.0 |
 | Recomeçar | Ajustar a próxima ação sem punição por histórico | 2.0 |
+
+| Superapp | Experiência integrada de rotina, saúde, organização e bem-estar digital, com um assessor único | 2.0 |
+| Hoje | Projeção das atividades e ações relevantes do dia, sem cadastro próprio duplicado | 2.0 |
+| Plano | Conjunto versionado de ações propostas ou definidas para um domínio | 2.0 |
+| Evolução | Relatórios por domínio e período, com origem e cobertura dos registros | 2.0 |
+| Refeição planejada | Composição/horário pretendidos; não prova consumo | 2.0 |
+| Sessão de treino | Registro efetivo de exercícios, distinto do plano | 2.0 |
