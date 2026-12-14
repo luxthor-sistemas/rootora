@@ -32,7 +32,20 @@ if [ -f .agents/trilha-critica.txt ]; then
   fi
 fi
 
+# Revisor: o modelo forte (qa-critico) só onde um erro vira vulnerabilidade ou perda de dado (.agents/trilha-sensivel.txt).
+# Sem esse arquivo (instalação antiga), toda mudança crítica vai ao qa-critico.
+revisor=qa
+if [ "$trilha" = critica ]; then
+  revisor=qa-critico
+  if [ -f .agents/trilha-sensivel.txt ]; then
+    revisor=qa
+    sens=$(grep -vE '^[[:space:]]*(#|$)' .agents/trilha-sensivel.txt)
+    [ -n "$sens" ] && grep -Eq -f <(echo "$sens") <<<"$arquivos" && revisor=qa-critico
+  fi
+fi
+
 echo "trilha=$trilha"
+echo "revisor=$revisor"
 echo "base=${base:-nenhuma}"
 [ -n "$criticos" ] && { echo "arquivos críticos:"; sed 's/^/  /' <<<"$criticos" | head -n 30; }
 echo "arquivos alterados ($(wc -l <<<"$arquivos")):"

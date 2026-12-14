@@ -6,7 +6,8 @@
 
 ## Verificação
 - [ ] `bash scripts/harness/check.sh completo` verde
-- [ ] Revisão: <n> rodadas, APROVADO em <commit> (`docs/specs/NNN-nome/revisao.md`)
+- [ ] Revisão (spec, quebra, vulnerabilidade): <n> rodadas, APROVADO em <commit>, <c>/<t> CA conferidos (`docs/specs/NNN-nome/revisao.md`)
+- [ ] Aceite do responsável registrado em `revisao.md`
 - [ ] Testado manualmente: <onde: navegador / aparelho iOS / Android / emulador>
 
 ## Riscos e o que conferir no deploy

@@ -1,0 +1,9 @@
+# Subconjunto da trilha crítica que vai para o QA de modelo forte (qa-critico): onde um erro vira
+# vulnerabilidade, perda de dado ou cobrança errada. O resto da trilha crítica (CI, harness, functions
+# em geral) mantém o rigor do processo, mas é revisado pelo QA padrão. Regex estendida, um por linha.
+(^|/)(auth|autenticacao|login|sessao|session|senha|password)(/|[._-])
+(^|/)(permiss|autoriza|authz|acl|roles?|papeis)
+(^|/)(pagamento|payment|billing|cobranca|checkout|assinatura|subscription|webhook)
+(^|/)(migrations?|migracoes)/
+(^|/)(firestore|storage|database)\.rules$
+(^|/)(infra|terraform|tofu)/

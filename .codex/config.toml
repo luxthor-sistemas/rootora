@@ -1,5 +1,12 @@
 # Configuração do Codex para este projeto (vale quando o projeto é confiável).
 # Subagentes: no máximo 3 em paralelo e sem subagente criando subagente (controle de custo).
+# Autonomia com sandbox (harness): pede aprovação só para sair do workspace.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
 [agents]
 max_threads = 3
 max_depth = 1
+
+[sandbox_workspace_write]
+network_access = false
