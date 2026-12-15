@@ -20,9 +20,13 @@ App React Native CLI (bare), TypeScript, Android/Kotlin e Firebase gerenciado. R
 
 Conta individual Firebase Auth; dados do usuário isolados por UID nas regras Firestore, não só na UI. Acesso e escrita por caminho/ID devem validar dono. Nenhum dado de outro usuário, segredo ou texto livre em log/Analytics/Crashlytics. Não ampliar permissões nem expor coleções em nome do redesign.
 
-O motor Kotlin permanece autoridade para sessão/cooldown e interceptação mesmo sem JS; a referência TypeScript usa fixtures compartilhadas. InterceptActivity monta root RN separado. Momento de foco usa prazo absoluto nativo; encerrar/expirar libera o modo temporário sem marcar tarefa. UsageStatsManager é fonte de uso conforme ADR-0001; acesso de uso e acessibilidade são permissões distintas. Não inferir zero nem prometer bloqueio sem autorização.
+Na 1.x, o motor Kotlin é a autoridade para sessão, cooldown e interceptação mesmo sem JS. A referência TypeScript usa fixtures compartilhadas e a `InterceptActivity` monta um root RN separado. O Momento de foco guarda o prazo do bloqueio temporário em código nativo. O `UsageStatsManager` lê tempo de uso conforme o ADR-0001 com uma permissão independente do Serviço de Acessibilidade.
 
 ## Evolução 2.0 (proposta, fechar em cada spec)
+
+A versão 2.0 conserva `UsageStatsManager` e `PACKAGE_USAGE_STATS` para consultar tempo de uso. Retire o Serviço de Acessibilidade do manifesto, a interceptação, os fluxos de ativação de bloqueio e seus agendamentos de aviso na entrega correspondente. Valide em Android físico uma atualização a partir da 1.x com o serviço antes ativo. Teste também o acesso de uso concedido, recusado e revogado. Sem dados suficientes, informe indisponibilidade. A spec define o tratamento dos estados, configurações e dados legados de bloqueio, sem apagar histórico por inferência.
+
+A 2.0 também retira o cálculo do streak e da proteção e os caminhos de interface e notificação que dependem deles. Preserve a regra de conclusão de uma essencial, os registros diários e os dias ativos acumulados. Na spec, identifique leitores e escritores legados, dias protegidos e desafios dependentes. Defina a compatibilidade com a 1.x antes de alterar o schema ou os dados existentes.
 
 | Área | Abordagem recomendada | Condição |
 |---|---|---|
@@ -30,7 +34,7 @@ O motor Kotlin permanece autoridade para sessão/cooldown e interceptação mesm
 | Aprender | Conteúdo editorial estático versionado no app, offline, IDs estáveis, fontes estruturadas e versão/revisão | Definir formato, política de atualização e gate editorial na spec |
 | Hábitos | Catálogo curado estático; reusar domínio de tarefas quando a semântica for idêntica | Não criar segunda fonte de conclusão, nem confundir atividade com essencial |
 | Plano se–então | Preferir modelo pequeno, sem IA, seleção determinística definida na spec | Decidir persistência, prioridade, edição, limites, exclusão e isolamento |
-| Interceptação | Adaptar renderização e sugestões no root existente, sem segunda máquina de estado | Testes de paridade Kotlin/TS e aparelho físico |
+| Momento de foco | Cronômetro ligado à tarefa, com parada e conclusão explícitas | Remover dependência do motor de bloqueio. A expiração do cronômetro não conclui a tarefa |
 | Evolução | Reusar dados existentes e adicionar eventos mínimos apenas se necessários | Cobertura, deduplicação, origem e privacidade antes de instrumentar |
 
 Não fixar nomes de coleções/campos ou migrações neste documento. Persistência local vs. Firestore de novos registros requer decisão por feature (sincronização entre dispositivos, exclusão e offline); evitar nova infraestrutura paga. Se Firestore mudar, atualizar schema, regras, testes de autorização, privacidade e estratégia compatível com clientes antigos na mesma feature. Não adicionar dados clínicos.

@@ -4,23 +4,24 @@ Fonte das regras deste repositório. O que depende da ferramenta (comandos, suba
 
 ## Projeto
 
-- **Produto:** Rootora, app Android B2C (pt-BR) para reduzir a procrastinação e o uso automático do celular, com tarefas, momento de foco, interceptação/bloqueio de apps e hábitos substitutos. Visão em `docs/product-overview.md`; referência vigente em `docs/projeto/`.
-- **Responsável:** Lucas Diogo. É quem decide regra de negócio, escopo, merge e deploy.
-- **Stack:** React Native CLI (bare), TypeScript, Kotlin no Android e Firebase Auth, Firestore, Analytics e Crashlytics, sem servidor próprio. Detalhes em `docs/architecture.md`. Skills de stack: `stack-react-native` (só o que vale para RN CLI, sem Expo/EAS) e `stack-firebase`.
-- **Mapa de pastas:**
-  - `src/screens`, `src/components`, `src/navigation`, `src/theme`: interface e navegação.
-  - `src/hooks`, `src/domain`, `src/services`, `src/native`: fluxos, regras puras, Firebase e ponte nativa. Testes Jest junto ao código.
-  - `android/`: motor Kotlin (autoridade de sessão, cooldown e interceptação). Testes em `android/app/src/test/`.
-  - `firestore.rules`, `docs/projeto`, `docs/specs`, `docs/adr`, `docs/legal`: regras de acesso, referência do produto, specs, decisões e textos legais.
+- **Produto:** Rootora, app Android em português do Brasil para reduzir a procrastinação e o uso automático do celular com tarefas, sessões de foco e consulta ao tempo de uso. A 2.0 retira bloqueio e interceptação de apps e o streak da 1.x.
+- **Responsável:** Lucas Diogo é o único membro da equipe. Ele desenvolve, decide regras e escopo, aprova as entregas, faz o merge e decide o deploy. Os agentes apoiam o trabalho técnico.
+- **Stack:** React Native CLI, TypeScript, Android/Kotlin e Firebase Auth, Firestore, Analytics e Crashlytics, sem servidor próprio. Detalhes em `docs/architecture.md`. Skills `stack-react-native` (orientações aplicáveis ao React Native CLI) e `stack-firebase`.
+- **Mapa de pastas**
+  - `src/screens`, `src/components`, `src/navigation` e `src/theme` contêm a interface e a navegação.
+  - `src/hooks`, `src/domain`, `src/services` e `src/native` contêm fluxos, regras de negócio, integração com Firebase e ponte nativa. Os testes Jest ficam junto ao código.
+  - `android/` contém o motor de bloqueio e interceptação em Kotlin. Os testes ficam em `android/app/src/test/`.
+  - `firestore.rules` define o acesso aos dados. `docs/specs` guarda as especificações de features, `docs/adr` registra decisões técnicas e `docs/legal` reúne os textos legais.
+- **Referências de produto:** Para manutenção, consulte `docs/projeto/spec.md`, `docs/projeto/regras-de-negocio.md` e `docs/projeto/design-system.md`. `docs/product-overview.md`, `docs/roadmap.md` e `docs/design-system.md` descrevem a proposta 2.0. A spec aprovada de cada feature define o que muda. Atualize as referências vigentes afetadas no mesmo commit da implementação.
 
 ## Comandos
 
 - Verificação rápida (o que o hook roda): `bash scripts/harness/check.sh`
 - Verificação completa (antes do PR): `bash scripts/harness/check.sh completo`
-- Instalar: `npm ci` (Node 22.11 ou mais recente).
-- Rodar local: `npm start` (Metro) e `npm run android` em outro terminal; `npm run android:wsl` com Metro no WSL2 e emulador no Windows.
-- Testes de um arquivo: `npm test -- --runTestsByPath src/services/auth.test.ts`
-- Kotlin: `(cd android && ./gradlew test)`. Fora do `check.sh`: rodam no CI (job `kotlin` de `.github/workflows/harness.yml`) quando há mudança em `android/**`. Mudança que envolve bloqueio, permissões ou notificações também é validada em aparelho físico.
+- Instalar dependências com `npm ci` (Node 22.11 ou mais recente).
+- Rodar local com `npm start` para iniciar o Metro e `npm run android` em outro terminal. Use `npm run android:wsl` com Metro no WSL2 e emulador no Windows.
+- Rodar um arquivo de teste com `npm test -- --runTestsByPath src/services/auth.test.ts`.
+- Rodar os testes Kotlin com `(cd android && ./gradlew test)`. Como o wrapper Gradle fica em `android/`, o `check.sh` na raiz não executa essa etapa.
 
 O `check.sh` detecta Node, Gradle e Python sozinho e devolve só as falhas (log completo em `.harness/ultimo-check.log`). Se o projeto precisar de outra coisa, crie `scripts/check.local.sh`.
 

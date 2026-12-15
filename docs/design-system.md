@@ -4,7 +4,7 @@
 
 ## Conceito
 
-Menos ruído, mais intenção. Estética editorial, orgânica, contemporânea: contraste forte, espaços generosos, um foco por tela e ilustração linear de raízes. Preservar a metáfora de fundação e recaída sem vergonha; não transformar a raiz em barra de punição. Não mudar o ícone do launcher nesta fase.
+Menos ruído, mais intenção. Estética editorial, orgânica, contemporânea: contraste forte, espaços generosos, um foco por tela e ilustração linear de raízes. Usar a raiz como elemento de identidade e acolher o retorno após pausas. Manter o ícone do launcher nesta fase.
 
 ## Tokens propostos
 
@@ -48,49 +48,46 @@ Respeitar fontScale; não cortar texto ou desativar escala. Números de timer co
 - Contraste WCAG AA: 4,5:1 texto normal, 3:1 texto grande e controles relevantes. Validar todos os estados; não depender de cor. TalkBack com ordem lógica, role, label, selected/checked e feedback acessível.
 - Safe areas superior/inferior, teclado não cobre ação, rolagem quando necessária; validar 320–430 dp, fonte 200%, Android Voltar.
 - Lucide 20–24 dp, traço consistente; ícone não substitui rótulo. Animações de 150–250 ms quando úteis, respeitar redução de movimento; sem confete ou vibração obrigatória.
-- Sem feed infinito, contagem regressiva comercial artificial ou dark patterns. Foco e interceptação usam superfície verde escura, não um tema escuro global.
+- Sem feed infinito, contagem regressiva comercial artificial ou dark patterns. O Momento de foco usa superfície verde escura.
 
 ## Componentes e estratégia
 
 | Componente | Reuso/alteração |
 |---|---|
 | PrimaryButton, SecondaryButton, TextField | Reusar e revisar contraste, estados, acessibilidade e tamanho |
-| RootProgressIcon | Preservar variantes; assinatura discreta na Home, maior em Evolução |
-| HomeHeader, StreakCard | Cabeçalho funcional, ação de configurações; cartão de sequência deslocado/compactado |
+| RootProgressIcon | Assinatura discreta na Home, maior em Evolução, independente da sequência |
+| HomeHeader | Cabeçalho funcional com acesso a Configurações. O cartão de sequência sai da 2.0 |
 | TaskList, TaskItem, AddTaskForm | Preservar regras e recorrência; ações começar/concluir distintas |
 | TaskActionsSheet, RecurringTaskActionSheet | Reusar para edição e ações, confirmar exclusão |
-| CooldownBanner, InterceptLayout, ContagemEspera, ValvulaRow | Reusar estados e contratos; reestilizar sem alterar tempos ou autorização |
 | Selo, ToggleIndicator, EmptyState, LoadingIndicator, Toast | Padronizar status não dependente de cor, feedback breve |
 | ChallengeCard, DayStatusPill, ResumoRedesCard, ReflexaoSemanalSheet | Reorganizar em Evolução; sempre mostrar período e fonte |
-| TaskCompletedOverlay, RootWateringOverlay, StreakMilestoneModal | Propor feedback discreto; manter semântica de conclusão e recuperação |
+| Feedback de conclusão | Reconhecimento discreto da tarefa cumprida. Retirar celebrações por marcos da sequência |
 | Novos (a criar por spec) | NextActionCard, ActivityCard, LessonCard, EvidenceSource, PlanCard, MetricCard, PermissionStatus |
 
 Uma ação primária por contexto. Ações secundárias texto/outline, destrutivas confirmadas; acesso de segurança não pode ficar escondido. Inputs com label persistente e erro textual. Bottom sheet rolável com foco restaurado no fechamento. Não criar biblioteca paralela de componentes.
 
 ## Navegação proposta
 
-Hoje · Controle · Hábitos · Aprender · Evolução. Ícone de configurações no cabeçalho leva ao perfil existente. Barra inferior com ícone e texto, indicador ativo em sálvia, sem botão central gigante. Preservar rotas de notificação, gates, Voltar e InterceptActivity separada. Introduzir abas novas somente quando houver funcionalidade real; nenhuma aba vazia para promessa futura.
+Hoje · Hábitos · Aprender · Evolução. Ícone de configurações no cabeçalho leva ao perfil existente. Barra inferior com ícone e texto, indicador ativo em sálvia, sem botão central gigante. Preservar as rotas de notificação aplicáveis e o comportamento de Voltar. A consulta de uso fica em Evolução e o acesso de uso pode ser gerenciado em Configurações.
 
 ## Composição por tela
 
 | Tela | Hierarquia e ação principal | Estados obrigatórios conforme spec |
 |---|---|---|
-| Hoje | Saudação discreta → próximo passo → tarefas essenciais/recorrentes → contexto do controle; Iniciar foco | Carregando, sem tarefa, pendente, cumprido, cooldown, recuperação |
-| Controle | Status do serviço real → regras/aplicativos → janela e rotina noturna → detalhes de sessões; configurar/salvar | Carregando, sem permissão, ativo/desativo, alteração vale amanhã, erro |
+| Hoje | Saudação discreta → próximo passo → tarefas essenciais/recorrentes; Iniciar foco | Carregando, sem tarefa, pendente, cumprido, retomada após pausa |
 | Hábitos | Plano pessoal se houver → filtros duração/contexto → catálogo finito; escolher atividade | Sem plano, vazio, preenchido, offline, erro quando aplicável |
 | Detalhe de atividade | Título, duração sugerida, instruções, sair para fazer; registrar conclusão opcional | Não iniciada, concluída, voltar sem conclusão |
 | Plano pessoal | Se [gatilho], então [ação]; salvar | Criar, editar, conflito/erro, sem plano |
 | Aprender | Trilha finita e progresso opcional; ler lição | Conteúdo disponível, vazio, fonte indisponível sem rede |
 | Lição | Título editorial → 1 ideia → prática → evidência e limites → fontes | Leitura offline, link externo, texto ampliado |
-| Evolução | Período → tempo de uso medido → escolhas/atividades/foco → raiz, desafios, reflexão | Sem cobertura, sem permissão, sem histórico, parcial, dados disponíveis |
-| Interceptação | Fundo musgo, nome do app, estado/contagem real, decisão permitida; alternativa adequada ao estado | Pausa, sessão, cooldown, saldo esgotado, noturno, válvulas, foco ativo, emergência |
-| Foco/Estou travado | Tarefa, 2/5/10 min conforme regra vigente, timer, parar/continuar/concluir conforme estado | Seleção, contagem, concluída, interrompida, sem bloqueio efetivo |
-| Configurações | Conta, porquê, notificações, permissões, tutorial, termos e privacidade | Carregando, alteração salva/erro, reauth, exclusão |
-| Onboarding/auth | Explicação curta, primeira tarefa/controle; ação de seguir | Gates existentes, validação, recusa de permissão, retorno |
+| Evolução | Período → dias com essencial concluída → progresso acumulado → tempo de uso, atividades, foco e reflexão | Sem cobertura, sem permissão, sem histórico, parcial, dados disponíveis |
+| Foco/Estou travado | Tarefa, 2/5/10 min conforme regra vigente, timer, parar/continuar/concluir conforme estado | Seleção, contagem, concluída, interrompida |
+| Configurações | Conta, porquê, notificações, acesso de uso, tutorial, termos e privacidade | Carregando, acesso de uso concedido ou indisponível, alteração salva/erro, reauth, exclusão |
+| Onboarding/auth | Explicação curta e primeira tarefa, com acesso de uso opcional para os indicadores | Validação, acesso de uso recusado, retorno |
 
 ## Microcopy
 
-Frases curtas, não moralistas; sem exclamações, linguagem de perda ou culpa. Exemplos conceituais (spec fixa rótulo exato): “Volte ao que importa”, “Começar por 2 minutos”, “Escolher outra atividade”, “Tempo de uso indisponível”. Não dizer “dopamina baixa”, “cérebro recuperado” ou “proteção” fora do significado de streak.
+Frases curtas, sem exclamações, linguagem de perda ou culpa. Exemplos conceituais com rótulo final na spec. “Você concluiu uma tarefa essencial em 4 dos últimos 7 dias”, “Escolha um passo pequeno para hoje” e “Tempo de uso indisponível”. Evitar alegações como “dopamina baixa” ou “cérebro recuperado”.
 
 ## Prototipagem e migração
 
