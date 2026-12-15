@@ -8,12 +8,10 @@
 (^|/)(firestore|storage|database)\.rules$
 (^|/)(infra|terraform|tofu)/
 
-# Rootora: acesso a dados por UID, exclusão de conta, permissões do Android e configuração do Firebase.
-^src/services/firestore\.
-^src/hooks/useAccountDeletion
+# Rootora: autenticação, acesso por UID, exclusão da conta e permissões nativas.
+^src/services/(auth|firestore)\.
+^src/hooks/use(Auth|AccountDeletion|AccessibilityPermission|AcessoUso|Consentimento)
 ^src/components/perfil/(ConfirmDeleteAccountModal|ReauthPromptModal)\.
-^android/app/src/main/AndroidManifest\.xml$
+^src/navigation/RootNavigator\.
+^android/app/src/main/(AndroidManifest\.xml$|res/xml/|java/com/luxthorapps/rootora/Rootora(Accessibility|UsoApps))
 ^(\.firebaserc|firebase\.json)$
-
-# Rootora: regras do Firebase versionadas (storage.rules, firestore.indexes.json e database.rules.json não existem).
-^firestore\.rules$

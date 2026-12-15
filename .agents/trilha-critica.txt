@@ -16,8 +16,8 @@
 ^AGENTS\.md$
 ^CLAUDE\.md$
 
-# Rootora: identidade, coleta de dados, permissões nativas e distribuição.
-^src/services/(analytics|crashlytics|firestore|notifications)\.
+# Rootora: conta, coleta de dados, permissões nativas e distribuição.
+^src/services/(analytics|auth|crashlytics|firestore|notifications)\.
 ^src/hooks/use(Auth|AccountDeletion|NomeUsuario|Perfil|Onboarding|AccessibilityPermission|AtivacaoBloqueio|AcessoUso|Consentimento|ColetaUsoApps|LocalNotifications|Sincronizar)
 ^src/domain/(authErrors|usoApps)\.
 ^src/components/perfil/(ConfirmDeleteAccountModal|ReauthPromptModal)\.
