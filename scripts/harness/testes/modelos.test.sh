@@ -2,7 +2,9 @@
 # Testes do gerador de agentes: mapeamento por nível, sobrescrita local e esforço inválido.
 set -u
 raiz=$(cd "$(dirname "$0")/../../.." && pwd)
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+# Sem pasta temporária, $tmp vazio faria o teste escrever no projeto real (git, .harness/auditoria.log).
+tmp=$(mktemp -d) && [ -d "$tmp" ] || { echo "$(basename "$0"): mktemp -d falhou (TMPDIR=${TMPDIR:-}); nada foi rodado" >&2; exit 1; }
+trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/scripts/harness" "$tmp/.agents/agents"
 cp "$raiz/scripts/harness/gerar_agentes.py" "$tmp/scripts/harness/"
 cp "$raiz/.agents/modelos.toml" "$tmp/.agents/"

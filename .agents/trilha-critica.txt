@@ -17,17 +17,26 @@
 ^CLAUDE\.md$
 
 # Rootora: identidade, coleta de dados, permissões nativas e distribuição.
-^src/services/(analytics|crashlytics|firestore|notifications)\.
-^src/hooks/use(Auth|AccountDeletion|NomeUsuario|Perfil|Onboarding|AccessibilityPermission|AtivacaoBloqueio|AcessoUso|ConsentimentoAcessoUso|ColetaUsoApps|LocalNotifications)
-^src/domain/(authErrors|usoApps)\.
-^src/components/perfil/(ConfirmDeleteAccountModal|ReauthPromptModal)\.
-^src/screens/(ativacao|permissions)/
-^src/screens/perfil/(DivulgacaoAcessibilidade|DivulgacaoAcessoUso|PerfilScreen)
-^src/navigation/(AtivacaoStack|RootNavigator)\.
-^src/native/
-^src/utils/storage\.
-^android/app/src/main/(AndroidManifest\.xml$|java/com/luxthorapps/rootora/|res/xml/)
-^android/(app/build\.gradle$|build\.gradle$|settings\.gradle$|gradle\.properties$|gradlew(\.bat)?$|gradle/wrapper/)
-^ios/(Podfile$|[^/]+\.xcodeproj/|[^/]+/(AppDelegate\.swift|Info\.plist|PrivacyInfo\.xcprivacy)$)
-^(\.firebaserc|firebase\.json)$
+^(apps/mobile/)?src/services/(analytics|crashlytics|firestore|notifications)\.
+^(apps/mobile/)?src/hooks/use(Auth|AccountDeletion|NomeUsuario|Perfil|Onboarding|AccessibilityPermission|AtivacaoBloqueio|AcessoUso|Consentimento|ColetaUsoApps|LocalNotifications|Sincronizar)
+^(apps/mobile/)?src/domain/(authErrors|usoApps)\.
+^(apps/mobile/)?src/components/perfil/(ConfirmDeleteAccountModal|ReauthPromptModal)\.
+^(apps/mobile/)?src/screens/(ativacao|permissions)/
+^(apps/mobile/)?src/screens/perfil/(DivulgacaoAcessibilidade|DivulgacaoAcessoUso|PerfilScreen)
+^(apps/mobile/)?src/navigation/(AtivacaoStack|RootNavigator)\.
+^(apps/mobile/)?src/native/
+^(apps/mobile/)?src/utils/storage\.
+^(apps/mobile/)?android/app/src/main/(AndroidManifest\.xml$|java/com/luxthorapps/rootora/|res/xml/)
+^(apps/mobile/)?android/(app/build\.gradle$|build\.gradle$|settings\.gradle$|gradle\.properties$|gradlew(\.bat)?$|gradle/wrapper/)
+^(apps/mobile/)?ios/(Podfile$|[^/]+\.xcodeproj/|[^/]+/(AppDelegate\.swift|Info\.plist|PrivacyInfo\.xcprivacy)$)
+^(firebase/)?(\.firebaserc|firebase\.json)$
 ^docs/legal/
+
+# Caminhos alvo; revisar na fundação.
+^backend/src/(core|modules)/
+^backend/(Dockerfile|package(-lock)?\.json|tsconfig[^/]*\.json)$
+^packages/contracts/
+^(apps/mobile/)?src/features/(profile|onboarding|account|settings|screen-time|digital-wellbeing|assistant|health|workouts|nutrition|hydration|sleep|billing|feedback|privacy|consent)/
+^firebase/
+^scripts/check\.local\.sh$
+^verify\.config\.json$

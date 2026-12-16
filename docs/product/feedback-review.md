@@ -1,0 +1,13 @@
+# Avaliação e feedback (F029) — especificação macro
+
+Objetivo: melhorar reputação pela qualidade do produto e coletar problemas acionáveis. Solicitação automática, sem botão manual de avaliação na loja no perfil (pedido do responsável). Fluxo de filtrar 5 estrelas para loja e demais para formulário foi solicitado, mas **não integra o plano de implementação** por risco de manipulação; alternativa abaixo precisa de validação do responsável. Fontes oficiais verificadas em 2026-12-14: https://developer.android.com/guide/playcore/in-app-review e https://support.google.com/googleplay/android-developer/answer/9898684?hl=en .
+
+## Dois fluxos independentes
+A — review público: regra neutra de elegibilidade (proposta 14 dias após cadastro, 7 dias ativos, intervalo 90 dias por UID/dispositivo; sem nota interna, sentimento ou propensão a dar 5 estrelas), momento natural após jornada, nunca durante treino/foco, sem recompensa ou pergunta anterior à UI nativa. Google Play In-App Review decide se mostra cartão; retorno não informa nota nem publicação. Registrar apenas tentativa/cooldown, não afirmar avaliação concluída; seguir uso normal se não exibir. Não insistir ou redirecionar automaticamente como fallback.
+B — pesquisa interna: convite separado (não imediatamente antes/depois do review); selecionar 1–5, qualquer nota pode enviar comentário, categorias específicas para 1–4 vs 5; cancelar sem punição. Campos: rating obrigatório, category opcional, message opcional com limite a definir, contactAllowed opt-in falso; gravar nota mesmo sem comentário quando usuário envia. Confirmação apenas após persistência; erro preserva entrada e permite retry idempotente. Não enviar ao Google nem condicionar review público a esse dado.
+
+## Persistência
+POST /v1/feedback (auth) → feedbacks/{id}: uid server-side, rating int 1..5, category enum, message limitado, contactAllowed, appVersion, platform, status new/in_review/resolved, createdAt/resolvedAt servidor, idempotencyKey; nota/status não editáveis pelo cliente, admin restrito, logs sem texto. Limites e retenção na spec. Inicialmente consulta administrativa no console com IAM; F030 painel e F031 agrupamento IA são posteriores.
+
+## Critérios para spec detalhada
+Elegível recebe tentativa independente de nota; inelegível não; cancelamento/quota indisponível não bloqueia; pesquisa 1 a 5 permite envio; retry não duplica; usuário A não lê B; ausência de nota da loja não vira nota 5; nenhum review gating ou incentivo. Testes unitários de elegibilidade, emulador/HTTP, integração nativa em trilha de teste; UI nativa pode não aparecer por quota. [Protótipo](../design/prototipos/feedback.html) demonstra somente pesquisa interna.

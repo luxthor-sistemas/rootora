@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 # Classifica a mudança da branch atual: trilha=nenhuma | padrao | critica, seguida dos arquivos alterados.
-# Base: merge-base com origin/main (ou main/master local). Inclui mudanças não commitadas.
+# Base: integração configurada em .agents/base-branch.txt. Inclui mudanças não commitadas.
 root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$root" || exit 1
 
-base=""
-for ref in origin/main origin/master main master; do
-  if git rev-parse -q --verify "$ref" >/dev/null 2>&1; then
-    base=$(git merge-base "$ref" HEAD 2>/dev/null) && break
-  fi
-done
+aqui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+base=$(bash "$aqui/base.sh" merge-base "$root") || { echo "trilha: base não encontrada; revisão bloqueada" >&2; exit 1; }
 
 arquivos=$({
   [ -n "$base" ] && git diff --name-only "$base"...HEAD 2>/dev/null
@@ -32,7 +28,20 @@ if [ -f .agents/trilha-critica.txt ]; then
   fi
 fi
 
+# Revisor: o modelo forte (qa-critico) só onde um erro vira vulnerabilidade ou perda de dado (.agents/trilha-sensivel.txt).
+# Sem esse arquivo (instalação antiga), toda mudança crítica vai ao qa-critico.
+revisor=qa
+if [ "$trilha" = critica ]; then
+  revisor=qa-critico
+  if [ -f .agents/trilha-sensivel.txt ]; then
+    revisor=qa
+    sens=$(grep -vE '^[[:space:]]*(#|$)' .agents/trilha-sensivel.txt)
+    [ -n "$sens" ] && grep -Eq -f <(echo "$sens") <<<"$arquivos" && revisor=qa-critico
+  fi
+fi
+
 echo "trilha=$trilha"
+echo "revisor=$revisor"
 echo "base=${base:-nenhuma}"
 [ -n "$criticos" ] && { echo "arquivos críticos:"; sed 's/^/  /' <<<"$criticos" | head -n 30; }
 echo "arquivos alterados ($(wc -l <<<"$arquivos")):"

@@ -6,6 +6,10 @@ dir=$(cd "$(dirname "$0")" && pwd)
 raiz=$(cd "$dir/../../.." && pwd)
 falhou=0
 erro() { echo "ERRO: $*"; falhou=1; }
+aviso() { echo "AVISO: $*"; }
+tem_hook() { # $1 arquivo json, $2 evento, $3 script
+  jq -e --arg e "$2" --arg s "$3" '[.hooks[$e][]?.hooks[]?.command // ""] | any(contains($s))' "$1" >/dev/null 2>&1
+}
 
 alvo=$(sed -nE 's/^alvo[[:space:]]*=[[:space:]]*"([a-z]+)".*/\1/p' "$raiz/.agents/harness.toml" 2>/dev/null)
 alvo=${alvo:-ambos}
@@ -20,11 +24,21 @@ python3 "$raiz/scripts/harness/gerar_agentes.py" --check || falhou=1
 if [ "$claude" -eq 1 ]; then
   [ -f "$raiz/CLAUDE.md" ] || erro "falta CLAUDE.md"
   jq empty "$raiz/.claude/settings.json" 2>/dev/null || erro ".claude/settings.json ausente ou inválido"
+  s="$raiz/.claude/settings.json"
+  tem_hook "$s" PreToolUse scripts/harness/guard.sh || erro ".claude/settings.json sem o hook do guard (reinstale o harness)"
+  tem_hook "$s" PostToolUse scripts/harness/auditar.sh || aviso ".claude/settings.json sem o hook de auditoria: nada é registrado"
+  tem_hook "$s" Stop scripts/harness/verificar.sh || aviso ".claude/settings.json sem a verificação de fim de turno"
+  jq -e '.sandbox.enabled == true' "$s" >/dev/null 2>&1 \
+    || aviso "sandbox do Claude Code desligado em .claude/settings.json: os comandos pedem autorização e rodam sem isolamento"
   [ -f "$raiz/.claude/skills/implementar/SKILL.md" ] || erro ".claude/skills não tem as skills (reinstale)"
 fi
 if [ "$codex" -eq 1 ]; then
   [ -f "$raiz/AGENTS.md" ] || erro "falta AGENTS.md"
   jq empty "$raiz/.codex/hooks.json" 2>/dev/null || erro ".codex/hooks.json ausente ou inválido"
+  tem_hook "$raiz/.codex/hooks.json" PreToolUse scripts/harness/guard.sh || erro ".codex/hooks.json sem o hook do guard (reinstale o harness)"
+  tem_hook "$raiz/.codex/hooks.json" PostToolUse scripts/harness/auditar.sh || aviso ".codex/hooks.json sem o hook de auditoria: nada é registrado"
+  grep -Eq '^sandbox_mode[[:space:]]*=' "$raiz/.codex/config.toml" 2>/dev/null \
+    || aviso ".codex/config.toml sem sandbox_mode: o Codex usa o padrão da sua configuração pessoal"
   [ -f "$raiz/.agents/skills/implementar/SKILL.md" ] || erro ".agents/skills não tem as skills (reinstale)"
   python3 -c "import tomllib,sys; [tomllib.load(open(f,'rb')) for f in sys.argv[1:]]" \
     "$raiz/.codex/config.toml" "$raiz"/.codex/agents/*.toml || erro "TOML inválido em .codex/"

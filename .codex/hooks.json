@@ -1,5 +1,5 @@
 {
-  "description": "Hooks do harness (mesmos scripts do Claude Code). Revise e confie com /hooks na primeira vez.",
+  "description": "Hooks do harness (mesmos scripts do Claude Code): guard antes, auditoria depois, verificação no fim do turno. Revise e confie com /hooks na primeira vez.",
   "hooks": {
     "PreToolUse": [
       {
@@ -10,6 +10,19 @@
             "command": "bash \"$(git rev-parse --show-toplevel)/scripts/harness/guard.sh\"",
             "timeout": 30,
             "statusMessage": "Conferindo regras de segurança do repositório"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(Bash|shell|exec_command|apply_patch|Edit|Write)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/harness/auditar.sh\"",
+            "timeout": 10,
+            "statusMessage": "Registrando na trilha de auditoria"
           }
         ]
       }

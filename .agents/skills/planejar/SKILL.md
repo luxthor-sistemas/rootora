@@ -22,14 +22,15 @@ Objetivo: um plano que um modelo médio execute sem decidir projeto, mas sem dit
 ## 3. Escrever cada fatia (modelo `docs/specs/_modelo/plano.md`)
 - **Tarefas** em ordem, com caminho completo dos arquivos.
 - **Contratos públicos:** rotas (verbo, caminho, códigos), assinaturas de funções exportadas, DTOs/documentos com campos e tipos, nomes de coleções/tabelas, componentes e rótulos exatos na tela, permissão exigida.
-- **Teste de cada CT:** nome (`CT-03: ...`), arquivo, por onde entra (caminho de produção) e o que confere (da coluna "Prova").
+- **Teste de cada CT:** uma linha na **Matriz de rastreabilidade** do `plano.md` (CT, fatia, arquivo do teste, "Entra por" e "Confere" copiados da spec). O nome do teste começa com o ID (`CT-03: ...`). Não deixe Evidência preenchida: é de quem implementa.
 - **Valores esperados** de cálculos e validações em tabela, tirados da spec. Se a spec não dá o valor, pergunte; não calcule por conta própria.
 - **Riscos** da fatia (ex.: índice composto no Firestore, migration expand/contract, regra de segurança a atualizar).
 - Segurança: para cada item `[decisão]`/`[CA]` da skill `seguranca` que a spec cobre, a tarefa que o implementa.
 
 ## 4. Conferir
-- `python3 scripts/harness/verificar_spec.py docs/specs/<NNN-nome>` verde (inclui: todo CA da spec aparece no plano).
+- `python3 scripts/harness/verificar_spec.py docs/specs/<NNN-nome>` verde (inclui: todo CA e todo CT da spec aparecem no plano).
+- **Testabilidade:** toda linha da matriz tem arquivo, "Entra por" e "Confere". Se você não consegue montar uma linha (a porta de produção não existe, o efeito não é observável, o CT depende de dado que a spec não dá), é **lacuna de testabilidade**: liste em "Perguntas pendentes" no retorno. É mais barato resolver agora que na revisão.
 - Painel preenchido com "Próximo passo exato: implementar fatia 01".
 
 ## 5. Retorno (até 12 linhas)
-Fatias (número, título, tag), riscos, divergências entre spec e código encontradas, perguntas pendentes.
+Fatias (número, título, tag), riscos, divergências entre spec e código encontradas, lacunas de testabilidade, perguntas pendentes.

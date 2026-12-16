@@ -38,6 +38,8 @@
 
 **Ameaças** (obrigatório na trilha crítica ou com dado pessoal/endpoint com ID; senão "Não se aplica."):
 
+Toda ameaça tem controle. Controle que é comportamento testável vira CA (com CT); cite o ID.
+
 | Ameaça | Controle (RN, CA ou "padrão: SEG-xx") |
 |---|---|
 | Usuário acessa registro de outro tenant por ID | padrão: SEG-10 |
@@ -56,11 +58,13 @@
 - **CA-02 (erro):** Dado [condição], quando [ação], então a mensagem "[texto exato exibido]" aparece e [nada é gravado]. (RN-0x)
 
 ## 9. Cenários de teste
-"Prova" diz por onde o teste entra e o que confere. Teste de integração entra pelo caminho de produção (requisição HTTP, chamada da função, ação na tela) e confere o efeito (banco, resposta, tela), não só o retorno.
+Cada CT diz **por onde o teste entra** e **o que confere**. Entra pela porta da produção (requisição HTTP, chamada da função, ação na tela), nunca por atalho. Confere o efeito (linha no banco, resposta, mensagem na tela), não só o retorno. Os dois campos são obrigatórios: a revisão julga cada teste por eles (entrou pela porta? conferiu o efeito?), então a prova tem de estar escrita aqui.
 
-| CT | CA | Cenário (inclui bordas: vazio, limite, duplicado, sem permissão, outro tenant, concorrência) | Prova |
-|---|---|---|---|
-| CT-01 | CA-01 | [cenário] | [ex.: POST /pedidos com sessão real → 201 e linha no banco com status "aberto"] |
+Acesso a recurso por ID exige um CT de isolamento (usuário de outro tenant/dono é recusado e o item não aparece em listagens).
+
+| CT | CA | Cenário (inclui bordas: vazio, limite, duplicado, sem permissão, outro tenant, concorrência) | Entra por | Confere |
+|---|---|---|---|---|
+| CT-01 | CA-01 | [cenário] | [ex.: POST /pedidos com sessão real] | [ex.: 201 e linha no banco com status "aberto"] |
 
 ## 10. Decisões do esclarecimento
 | Pergunta | Decisão | Fonte |

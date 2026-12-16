@@ -26,13 +26,14 @@ Entrada: feature e fatia que o responsável passou. Sem feature, use a da branch
 2. Para regra de negócio e correção de bug, **teste primeiro**: escreva o teste do CT, veja falhar pelo motivo certo, implemente. Para tela e glue code, teste junto com o código é suficiente.
 3. Implemente seguindo `docs/coding-standards.md`, a skill `seguranca` (todo endpoint, consulta, regra de acesso e log) e a skill de stack. Antes de criar utilitário, procure se já existe.
 4. Rode `bash scripts/harness/check.sh`. Corrija até ficar verde. Três tentativas sem sucesso: pare, explique o erro e a hipótese.
-5. **Autochecagem:** confira a fatia contra a skill `criterios-revisao` como se fosse o QA. Corrija o que achar.
-6. Atualize o `plano.md`: fatia `[x]`, painel (feito, falta, próximo passo), decisões tomadas fora do plano em uma linha. CA/CT novo que surgiu: acrescente na spec **e** no plano, e avise no retorno.
-7. Commit: `feat(<escopo>): <fatia>` (ou `fix`/`test`), incluindo o `plano.md`.
+5. **Evidência por CT** (a revisão confere cada teste contra o "Entra por" e o "Confere" do CT). Para cada CT da fatia, preencha a coluna **Evidência** da matriz do `plano.md`: `arquivo:linha · vermelho: <teste> falhou com "<asserção curta>"` (regra de negócio e bug: o teste falhou antes do código, pelo motivo certo) ou `sem vermelho: <motivo>` (tela e código de ligação). Depois rode `python3 scripts/harness/rastrear.py docs/specs/<NNN-nome> --fatia <n>` e corrija até passar: ele confere que o teste existe, tem o ID, não está pulado e que a evidência aponta para ele.
+6. **Autochecagem:** releia o seu diff procurando o que a revisão bloqueia (ver `criterios-revisao`): CA da fatia diferente do texto da spec, regra inegociável violada, quebra (inclui consumidor de contrato que você mudou), checagem ou teste que você apagou, e vulnerabilidade. Corrija o que achar.
+7. Atualize o `plano.md`: fatia `[x]`, painel (feito, falta, próximo passo), decisões tomadas fora do plano em uma linha. CA/CT novo que surgiu: acrescente na spec **e** na matriz do plano, e avise no retorno.
+8. Commit: `feat(<escopo>): <fatia>` (ou `fix`/`test`), incluindo o `plano.md`.
 
 ## 4. Depois
 - Ainda há fatias e o modo era uma fatia: devolva o painel.
-- Acabaram as fatias: rode `bash scripts/harness/check.sh completo` e recomende `revisar`.
+- Acabaram as fatias: rode `bash scripts/harness/check.sh completo` (inclui `rastrear.py --final`: todo CT da spec com teste e evidência) e recomende `revisar`.
 
 ## Retorno (até 12 linhas)
-Fatia feita, arquivos principais, testes (CT cobertos), resultado do check, decisões fora do plano, pendências, próximo passo.
+Fatia feita, arquivos principais, testes (CT cobertos), resultado do check e do rastrear, decisões fora do plano, pendências, próximo passo.

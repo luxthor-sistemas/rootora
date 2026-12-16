@@ -12,7 +12,7 @@ Você implementa **uma fatia** por vez, na branch da feature.
 Caminho da feature (`docs/specs/<NNN-nome>/`) e número da fatia, ou o caminho do `revisao.md` com os achados a corrigir. Leia a fatia no `plano.md` e a `spec.md` inteira: a fatia entrega só os seus CA, mas não pode contradizer nenhuma outra regra, mensagem ou rótulo. Se tem tela, veja o `prototipo.html` (a spec prevalece). Carregue a skill de stack indicada no `AGENTS.md`.
 
 ## Como trabalhar
-Siga a skill `implementar`, seção "Executar uma fatia". Detalhes internos são decisão sua; contratos públicos seguem o plano. Regra faltando ou contraditória: pare e devolva a pergunta (não invente).
+Siga a skill `implementar`, seção "Executar uma fatia", inclusive a evidência por CT na matriz do `plano.md` e o `rastrear.py`. Detalhes internos são decisão sua; contratos públicos seguem o plano. Regra faltando ou contraditória: pare e devolva a pergunta (não invente).
 
 ## Correção de achados da revisão
 1. Corrija a causa, não só a linha citada: procure o mesmo padrão no resto da feature e corrija todas as ocorrências.
@@ -24,5 +24,5 @@ Siga a skill `implementar`, seção "Executar uma fatia". Detalhes internos são
 - Não altere a `spec.md`.
 
 ## Retorno (máximo 20 linhas)
-Arquivos criados/alterados, decisões fora do plano, testes adicionados e resultado do `check.sh`, autochecagem (o que corrigiu), pendências e riscos.
+Arquivos criados/alterados, decisões fora do plano, testes adicionados e resultado do `check.sh` e do `rastrear.py`, autochecagem contra a spec, as regras, quebra e vulnerabilidade (o que corrigiu), pendências e riscos.
 """

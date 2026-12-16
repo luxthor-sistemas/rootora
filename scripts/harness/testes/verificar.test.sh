@@ -2,7 +2,9 @@
 # Testes do verificar.sh (hook Stop): libera sem mudança, bloqueia na falha, não repete o mesmo erro, cache de sucesso.
 set -u
 raiz=$(cd "$(dirname "$0")/../../.." && pwd)
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+# Sem pasta temporária, $tmp vazio faria o teste escrever no projeto real (git, .harness/auditoria.log).
+tmp=$(mktemp -d) && [ -d "$tmp" ] || { echo "$(basename "$0"): mktemp -d falhou (TMPDIR=${TMPDIR:-}); nada foi rodado" >&2; exit 1; }
+trap 'rm -rf "$tmp"' EXIT
 cd "$tmp" || exit 1
 git init -q -b feat/x
 mkdir -p scripts/harness
