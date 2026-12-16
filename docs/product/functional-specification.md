@@ -27,7 +27,7 @@ Exemplo ilustrativo: o usuário trabalha presencialmente, dispõe de 45 minutos 
 - Hábitos: objetivo, comportamento, frequência, meta e histórico de registros. Criar/editar/pausar e retomar; não apagar o histórico ao ajustar meta.
 - Tarefas: ação pontual, descrição, prioridade, prazo opcional e etapas menores. Tarefa sem data permanece na lista até planejada; tarefa agendada aparece em Hoje.
 - Tarefas concluídas, hábitos registrados e sessões executadas são contados uma vez para a adesão, mesmo exibidos em diferentes telas.
-- Progresso informativo e recomeço, sem punições ou streak obrigatório. Regras de frequência, edição retroativa e metas quantitativas ficam nas specs.
+- Progresso informativo e recomeço. A conclusão de pelo menos uma tarefa essencial conta como dia cumprido. A Evolução mostra o histórico e os dias ativos acumulados, sem contador de dias consecutivos, proteção semanal, perda de sequência ou celebrações por marcos de streak. Regras de frequência, edição retroativa e metas quantitativas ficam nas specs.
 
 ## 5. Foco e bem-estar digital (010, 013, 014)
 - Temporizador voluntário associado ou não a tarefa, início, pausa, retomada e término; registrar duração efetiva, não tempo presumido.

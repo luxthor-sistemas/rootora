@@ -44,6 +44,8 @@ O agente integra os domínios; não será uma coleção de chats independentes. 
 Detalhamento por módulo, jornadas integradas, limites e decisões abertas: [especificação funcional](product/functional-specification.md). A [matriz de telas e jornadas](design/screen-map.md) orienta os protótipos de cada funcionalidade.
 
 ## Fora de escopo
+**Decisão do responsável em 2026-12-14.** A Rootora 2.0 retira o streak da 1.x, incluindo o contador de dias consecutivos, a proteção semanal, a redução e a zeragem da sequência e as celebrações por marcos de sequência. A conclusão de pelo menos uma tarefa essencial continua contando como dia cumprido. A Evolução mostra o histórico e os dias ativos acumulados, inclusive após uma pausa.
+
 Bloqueio de aplicativos, serviço de acessibilidade para interceptação, sobreposição forçada, vigilância de conteúdo ou de terceiros, gestão financeira, rede social, marketplace, gestão de projetos empresariais, diagnóstico/tratamento médico, dietas terapêuticas. Não usar ausência de eventos como prova de sono ou rotular automaticamente qualquer uso de celular como procrastinação. Health Connect, voz, importações e score global são hipóteses posteriores; não entram no núcleo.
 
 ## Experiência e diferenciação
