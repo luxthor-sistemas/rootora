@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo — 001 Remoção do bloqueio de apps</title>
+<style>
+/* Tema em uso durante a transição: src/theme/colors.ts, spacing.ts e typography.ts.
+   Referência: docs/design-system.md §§ 8–9. Fontes locais quando disponíveis. */
+:root {
+  --background: #efeae0; --surface: #e3dacb; --ink: #2b2318; --muted: #6b5e45;
+  --green: #3e4a34; --accent: #b5772e; --border: #c9bea8; --error: #8c3026;
+  --paper: #fbf8f1; --frame: #292620;
+  --xs: 4px; --sm: 8px; --md: 16px; --lg: 24px; --xl: 32px;
+  --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --target: 44px;
+  --heading: "Zilla Slab", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 var(--body); }
+button, select { font: inherit; }
+button, a, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .65; }
+.toolbar { background: var(--paper); padding: var(--md); display: flex; justify-content: center; align-items: end; gap: var(--md); margin-inline: auto; flex-wrap: wrap; }
+.toolbar strong { padding-block: var(--sm); font-size: 14px; }
+.toolbar label { display: grid; gap: var(--xs); font-size: 13px; color: var(--muted); }
+.toolbar select { background: var(--paper); color: var(--ink); border: 1px solid var(--border); border-radius: var(--r-sm); min-height: var(--target); padding-inline: var(--sm); font-size: 14px; max-width: 220px; }
+.phone { position: relative; width: min(100%, 390px); height: min(844px, calc(100dvh - 116px)); min-height: 460px; margin: 0 auto 72px; display: flex; flex-direction: column; background: var(--background); border: 7px solid var(--frame); border-radius: 32px; overflow: hidden; }
+.safe { display: grid; min-height: 30px; place-items: center; flex: none; }
+.safe::after { content: ""; width: 62px; height: 5px; background: var(--frame); border-radius: 9px; opacity: .7; }
+.display { padding: var(--lg); overflow: auto; flex: 1; scrollbar-width: thin; }
+.display:focus { outline: none; }
+.display > * + * { margin-top: var(--md); }
+h1, h2, p { margin: 0; }
+h1 { font: 600 29px/1.15 var(--heading); }
+h2 { font: 600 22px/1.25 var(--heading); }
+p + p { margin-top: var(--sm); }
+.muted { color: var(--muted); }
+.strong { font-weight: 650; }
+.list { display: grid; gap: var(--sm); }
+.card, .notice, .task { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); padding: var(--md); }
+.notice { font-size: 14px; }
+.notice.error { color: var(--error); }
+.task strong { display: block; margin-bottom: var(--sm); }
+.choices, .actions, .days { display: flex; flex-wrap: wrap; gap: var(--sm); }
+.actions { flex-direction: column; }
+.btn, .line, .chip { min-height: var(--target); padding: var(--sm) var(--md); border: 1px solid transparent; border-radius: var(--r-sm); }
+.btn { background: var(--green); color: var(--paper); font-weight: 650; }
+.secondary, .line, .chip { color: var(--green); background: transparent; border-color: var(--border); }
+.line { width: 100%; text-align: left; }
+.chip[aria-pressed="true"] { color: var(--paper); background: var(--green); }
+.days .chip { font-size: 14px; padding-inline: var(--sm); }
+.countdown { font: 600 48px/1.1 var(--heading); color: var(--green); font-variant-numeric: tabular-nums; }
+.bottom { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--xs); background: var(--surface); border-top: 1px solid var(--border); padding: var(--xs) var(--sm) max(var(--sm), env(safe-area-inset-bottom)); }
+.bottom button { min-height: var(--target); padding: var(--sm); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); font-size: 14px; }
+.bottom button[aria-current="page"] { background: var(--green); color: var(--paper); }
+footer { position: fixed; inset: auto 0 0; padding: var(--sm) var(--md) max(var(--sm), env(safe-area-inset-bottom)); background: var(--paper); text-align: center; font-size: 12px; color: var(--muted); }
+@media (max-width: 500px) {
+  .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sm); padding: var(--sm) var(--md); }
+  .toolbar strong { grid-column: 1 / -1; padding: 0; }
+  .toolbar select { width: 100%; max-width: none; }
+  .phone { height: calc(100dvh - 130px); min-height: 390px; border-width: 0; border-radius: 0; }
+  .display { padding: var(--md); }
+}
+</style>
+</head>
+<body>
+<header class="toolbar">
+  <strong>Protótipo — 001 Remoção do bloqueio de apps</strong>
+  <label>Tela <select id="screen" aria-label="Tela"></select></label>
+  <label>Estado <select id="state" aria-label="Estado"></select></label>
+</header>
+<main class="phone" aria-label="Simulação do Rootora">
+  <div class="safe" aria-hidden="true"></div>
+  <section id="display" class="display" tabindex="-1"></section>
+  <nav class="bottom" id="nav" aria-label="Abas do app">
+    <button type="button" data-action="home">Hoje</button>
+    <button type="button" data-action="progress">Progresso</button>
+    <button type="button" data-action="profile">Perfil</button>
+  </nav>
+</main>
+<footer>Protótipo com dados ilustrativos. A especificação prevalece.</footer>
+<script>
+const views = {
+  tutorial: ["Tutorial e onboarding", { final: "Último slide", complete: "Onboarding com aviso devido", withoutNotice: "Onboarding sem aviso devido", notifications: "Notificações devidas" }],
+  home: ["Hoje", { ready: "Com tarefas", help: "Estou travado" }],
+  focus: ["Momento de foco", { setup: "Escolher duração", running: "Em andamento", done: "Encerrado" }],
+  profile: ["Perfil", { ready: "Carregado", tour: "Tour do Perfil" }],
+  routine: ["Rotina noturna", { without: "Acesso de uso desligado", confirmed: "Rotina confirmada", noConsent: "Sem consentimento na conta" }],
+  usage: ["Medir seu tempo nas redes", { initial: "Inicial", saving: "Salvando consentimento", settings: "Ajustes do Android", denied: "Sem permissão", granted: "Permissão concedida", error: "Falha ao salvar" }],
+  progress: ["Progresso", { ready: "Com histórico", empty: "Vazio", detail: "Detalhe do dia", reflect: "Reflexão semanal" }]
+};
+
+const screenSelect = document.querySelector("#screen");
+const stateSelect = document.querySelector("#state");
+const display = document.querySelector("#display");
+const nav = document.querySelector("#nav");
+const noAccess = "O acesso de uso está desligado. Você pode continuar usando o Rootora.";
+const failure = "Não conseguimos registrar seu consentimento agora. Tente de novo.";
+const disclosure = "Para mostrar quanto tempo você passa nas redes sociais, o Rootora usa o acesso de uso do Android. Medimos só os apps da lista de redes sociais: tempo de uso e quantas vezes cada um foi aberto. Os dados ficam na sua conta e são apagados se você excluir a conta.";
+let current = "tutorial";
+let state = "final";
+let duration = 5;
+let permissionGranted = false;
+
+Object.entries(views).forEach(([value, [label]]) => screenSelect.add(new Option(label, value)));
+
+function go(screen, nextState, moveFocus = true) {
+  current = screen;
+  const states = views[screen][1];
+  state = Object.hasOwn(states, nextState) ? nextState : Object.keys(states)[0];
+  screenSelect.value = screen;
+  stateSelect.replaceChildren(...Object.entries(states).map(([value, label]) => new Option(label, value)));
+  stateSelect.value = state;
+  render();
+  if (moveFocus) display.focus({ preventScroll: true });
+}
+
+function button(label, action, variant = "btn") {
+  return '<button type="button" class="' + variant + '" data-action="' + action + '">' + label + '</button>';
+}
+
+function block(title, content = "") {
+  return '<h1>' + title + '</h1>' + content;
+}
+
+function note(text, error = false) {
+  return '<div class="notice' + (error ? " error" : "") + '" role="status">' + text + '</div>';
+}
+
+function actions(...items) {
+  return '<div class="actions">' + items.join("") + '</div>';
+}
+
+function tutorial() {
+  if (state === "complete" || state === "withoutNotice") {
+    const next = state === "complete" ? "notification" : "home";
+    return block("Vamos começar pequeno de propósito.", '<p>Escolha 1 coisa simples que você consegue terminar hoje em menos de 10 minutos.</p><article class="card">Organizar as tarefas da manhã</article>' + actions(button("Começar", next), button("Pular por hoje", next, "btn secondary")));
+  }
+  if (state === "notifications") return block("Só 2 tipos de aviso, nada além disso", '<p>Se você permitir, o Rootora manda no máximo:</p><div class="card"><p>Um lembrete, 1x ao dia, no horário que você escolher</p><p>Um aviso perto do fim do dia, só se sua tarefa essencial ainda não foi feita</p><p>Sem notificação de marketing ou novidade</p></div>' + actions(button("Permitir notificações", "home"), button("Agora não", "home", "btn secondary")));
+  return block("Vamos começar pequeno.", '<p class="muted">Antes de tudo, queremos entender o que mais pesa pra você hoje. Leva menos de 2 minutos.</p>' + actions(button("Começar", "complete"), button("Já tenho conta", "complete", "btn secondary")));
+}
+
+function home() {
+  if (state === "help") return block("Estou travado", '<p class="muted">Organizar as tarefas da manhã</p>' + actions(button("Começar", "focus"), button("Voltar", "home", "btn secondary")));
+  return block("Hoje", '<article class="task"><strong>Organizar as tarefas da manhã</strong><div class="choices">' + button("Começar", "focus") + button("Estou travado", "help", "btn secondary") + '</div></article>');
+}
+
+function focus() {
+  if (state === "done") return block("Momento de foco", actions(button("Voltar", "home", "btn secondary")));
+  if (state === "running") {
+    const time = String(duration).padStart(2, "0");
+    return block("Momento de foco", '<p class="countdown">' + time + ':00</p><p class="muted">Só ' + duration + ' minutos. Pode parar depois.</p>' + actions(button("Parar aqui", "stop", "btn secondary")));
+  }
+  const durations = [2, 5, 10].map(minutes => '<button type="button" class="chip" aria-pressed="' + (duration === minutes) + '" data-duration="' + minutes + '">' + minutes + ' min</button>');
+  return block("Momento de foco", '<p class="strong">Organizar as tarefas da manhã</p><p>Por quanto tempo quer começar?</p><div class="choices">' + durations.join("") + '</div><p class="muted">Você pode parar quando quiser.</p>' + actions(button("Iniciar momento de foco", "start"), button("Estou travado", "help", "btn secondary"), button("Voltar", "home", "btn secondary")));
+}
+
+function profile() {
+  const tour = state === "tour" ? note("Aqui ficam suas configurações — porquê, notificações e sua conta.") : "";
+  return block("Seu porquê", '<p class="muted">Quero cuidar melhor do meu tempo.</p>' + '<div class="list">' + button("Rotina noturna", "routine", "line") + '<div class="card">Lembrete diário</div></div>' + tour);
+}
+
+function routine() {
+  const measure = permissionGranted && state !== "noConsent" ? "" : button("Medir tempo nas redes", "usage", "line");
+  return block("Rotina noturna", '<div class="card">' + (state === "confirmed" ? '<p class="strong">AJUSTADO À MÃO</p>' : '') + '<p>Dormir: 23:00</p><p>Acordar: 07:00</p></div>' + actions(...(measure ? [measure, button("Voltar", "profile", "btn secondary")] : [button("Voltar", "profile", "btn secondary")])));
+}
+
+function usage() {
+  if (state === "settings") {
+    return block("Acesso de uso do Android", '<p class="muted">Rootora</p>' + actions(button("Conceder acesso", "grant"), button("Voltar sem conceder", "deny", "btn secondary")));
+  }
+  const info = state === "denied" ? note(noAccess) : state === "error" ? note(failure, true) : "";
+  const primary = state === "saving" ? '<button type="button" class="btn" disabled aria-busy="true">Permitir acesso de uso</button>' : button("Permitir acesso de uso", "settings");
+  const buttons = actions(primary, button("Agora não", "routine", "btn secondary"));
+  return block("Medir seu tempo nas redes", '<p>' + disclosure + '</p>' + info + buttons);
+}
+
+function progress() {
+  if (state === "empty") return block("Seu progresso", '<article class="card"><h2>Seu progresso vai aparecer aqui</h2><p class="muted">Volte depois de cumprir seu primeiro dia — cada um vai contar pra esse histórico.</p></article>');
+  if (state === "detail") return block("Terça-feira · Dia cumprido", '<article class="task">Organizar as tarefas da manhã</article>' + actions(button("Fechar", "progress", "btn secondary")));
+  if (state === "reflect") {
+    return block("Sua semana nas redes", '<p class="muted">Semana de 7 a 13 de dez.</p><article class="card"><p>3h 16min no total.</p><p>28 min de média por dia</p><p>33 aberturas</p></article>' + actions(button("Entendi", "progress"), button("Agora não", "progress", "btn secondary")));
+  }
+  const days = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map(day => button(day, "detail", "chip"));
+  return block("Seu progresso", '<article class="card"><p><strong>2</strong> dias seguidos</p><p><strong>4</strong> dias ativos no total</p></article><h2>Últimos 7 dias</h2><div class="days">' + days.join("") + '</div><h2>Desafios</h2><article class="card">Cumprir 5 dias nesta semana</article>');
+}
+
+const renderers = { tutorial, home, focus, profile, routine, usage, progress };
+function render() {
+  display.innerHTML = renderers[current]();
+  display.scrollTop = 0;
+  nav.hidden = current === "tutorial" || current === "focus" || current === "usage";
+  const active = current === "routine" ? "profile" : current;
+  nav.querySelectorAll("button").forEach(item => {
+    if (item.dataset.action === active) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
+  });
+}
+
+const handlers = {
+  complete: () => go("tutorial", "complete"),
+  notification: () => go("tutorial", "notifications"),
+  home: () => go("home"),
+  help: () => go("home", "help"),
+  focus: () => { duration = 5; go("focus"); },
+  start: () => go("focus", "running"),
+  stop: () => go("home"),
+  profile: () => go("profile"),
+  routine: () => go("routine"),
+  usage: () => go("usage"),
+  settings: () => go("usage", "settings"),
+  grant: () => { permissionGranted = true; go("usage", "granted"); },
+  deny: () => { permissionGranted = false; go("usage", "denied"); },
+  progress: () => go("progress"),
+  detail: () => go("progress", "detail")
+};
+
+screenSelect.addEventListener("change", () => go(screenSelect.value, undefined, false));
+stateSelect.addEventListener("change", () => go(current, stateSelect.value, false));
+
+document.querySelector(".phone").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.dataset.duration) {
+    duration = Number(button.dataset.duration);
+    display.querySelectorAll("[data-duration]").forEach(item => {
+      item.setAttribute("aria-pressed", String(Number(item.dataset.duration) === duration));
+    });
+    return;
+  }
+  handlers[button.dataset.action]?.();
+});
+
+go(current, state, false);
+</script>
+</body>
+</html>
