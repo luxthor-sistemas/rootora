@@ -203,6 +203,14 @@ Ver [mapa de telas](design/screen-map.md) e [especificação funcional](product/
 
 Tokens centralizados no tema atual durante a transição (`src/theme/`) e no futuro `apps/mobile/src/shared/theme/`. Separar primitivas de tokens semânticos, tipografia, spacing, radius, elevation e motion. Componentes recebem tokens e variantes, não HEX repetidos; exceção somente assets/gradientes documentados. Preservar suporte à plataforma e não adicionar biblioteca de UI/ícones/fontes sem necessidade.
 
+**Arquivo de tokens no código.** [src/theme/index.ts](../src/theme/index.ts) reúne [cores](../src/theme/colors.ts), [tipografia](../src/theme/typography.ts), [espaçamento e raios](../src/theme/spacing.ts) do app atual. CSS de tokens — não há.
+
+### Kit no código
+
+- Os componentes React Native ficam em [src/components/](../src/components/), com estilos via `StyleSheet`. Exemplos de formulário e ação disponíveis no app atual incluem [TextField](../src/components/TextField.tsx), [PrimaryButton](../src/components/PrimaryButton.tsx) e [SecondaryButton](../src/components/SecondaryButton.tsx).
+- CSS de componentes — não há.
+- `prototipo.html` de feature aprovado e reutilizável como moldura do app — não há.
+
 Critérios de revisão visual: paleta coerente, contraste real, safe areas, escala de texto, hierarquia/CTA, estados obrigatórios, acessibilidade de navegação, fidelidade aos dados e consistência entre módulos. Validar em Android de tela pequena e grande, teclado aberto e fonte ampliada; testes de comportamento complementam inspeção visual. Não declarar implementação ou acessibilidade verificadas só com o documento.
 
 ## 10. Protótipos e status

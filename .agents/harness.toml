@@ -1,4 +1,4 @@
 # Configuração da instalação do harness. Mude o alvo reinstalando (instalar.py), não à mão.
 alvo = "ambos"
-versao_nucleo = "2df1ed3"
-instalado_em = "2026-12-14 20:58"
+versao_nucleo = "fedd021"
+instalado_em = "2026-12-16 11:35"

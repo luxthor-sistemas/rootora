@@ -4,41 +4,37 @@ Fonte das regras deste repositório. O que depende da ferramenta (comandos, suba
 
 ## Projeto
 
-- **Produto:** Rootora 2.0, app Android B2C (pt-BR) de rotina e bem-estar, com assessor pessoal inteligente. Bloqueio/interceptação é legado a remover, não funcionalidade-alvo. Visão em `docs/product-overview.md`.
-- **Responsável:** Lucas Diogo. É quem decide regra de negócio, escopo, merge e deploy.
-- **Stack atual:** React Native CLI (bare), TypeScript, Kotlin no Android e Firebase Auth, Firestore, Analytics e Crashlytics. **Alvo proposto:** monólito modular Node.js/Fastify, Firebase e Cloud Run, conforme `docs/architecture.md` e ADRs; ainda não implementado. Skills: `stack-react-native` (sem Expo/EAS), `stack-firebase` e `stack-backend` quando aplicável.
-- **Mapa de pastas atual:**
-  - `src/screens`, `src/components`, `src/navigation`, `src/theme`: interface e navegação.
-  - `src/hooks`, `src/domain`, `src/services`, `src/native`: fluxos, regras, Firebase e ponte nativa; testes Jest junto ao código.
-  - `android/`: código Kotlin, incluindo legado de bloqueio a retirar; testes em `android/app/src/test/`.
-  - `firestore.rules`, `docs/`, `docs/specs/`, `docs/adr/`, `docs/legal/`: regras de acesso e documentação oficial.
-- **Integração:** `release/rootora-2.0`; fonte única em `.agents/base-branch.txt`; resolver via `bash scripts/harness/base.sh nome`. Fluxo de integração e limites em `docs/architecture/harness-configuration.md`. Nenhuma mudança de produção.
+- **Produto:** Rootora, app Android em pt-BR de rotina e bem-estar, com assessor pessoal inteligente na visão do Rootora 2.0 em `docs/product-overview.md`.
+- **Responsável:** Lucas Diogo. Decide regra de negócio, escopo, merge e deploy.
+- **Stack atual:** React Native CLI, TypeScript, Kotlin no Android e Firebase Auth, Firestore, Analytics e Crashlytics. Use `stack-react-native`, `stack-firebase` e `stack-projeto`. O backend Node.js/TypeScript em Cloud Run faz parte da arquitetura-alvo em `docs/architecture.md`.
+- **Mapa de pastas**
+  - `src/screens/`, `src/components/`, `src/navigation/` e `src/theme/` concentram a interface.
+  - `src/hooks/`, `src/domain/`, `src/services/` e `src/native/` contêm fluxos, regras, integrações e pontes nativas, com testes Jest junto ao código.
+  - `android/` contém o app nativo e os testes Kotlin em `android/app/src/test/`.
+  - `firestore.rules` e `firebase.json` configuram acesso a dados e hospedagem. `docs/` reúne decisões, specs e páginas legais.
 
 ## Comandos
 
 - Verificação rápida (o que o hook roda): `bash scripts/harness/check.sh`
 - Verificação completa (antes do PR): `bash scripts/harness/check.sh completo`
-- Instalar: `npm ci` (Node 22.11 ou mais recente).
-- Rodar local: `npm start` (Metro) e `npm run android` em outro terminal; `npm run android:wsl` com Metro no WSL2 e emulador no Windows.
-- Testes de um arquivo: `npm test -- --runTestsByPath src/services/auth.test.ts`
-- Kotlin: `(cd android && ./gradlew test)`. Fora do `check.sh`: rodam no CI (job `kotlin` de `.github/workflows/harness.yml`) quando há mudança em `android/**`. Mudança que envolve bloqueio, permissões ou notificações também é validada em aparelho físico. Localmente, check.sh roda Gradle quando mudanças nativas são detectadas; o CI usa o job kotlin.
+- Rodar local: `npm start` (Metro) e, em outro terminal, `npm run android`. Para Metro no WSL2 com emulador no Windows, use `npm run android:wsl`.
+- Testes de um arquivo: `npm test -- --runInBand --runTestsByPath src/services/auth.test.ts`. Substitua o caminho pelo arquivo desejado.
 
-O `check.sh` detecta Node, Gradle e Python sozinho e devolve só as falhas (log completo em `.harness/ultimo-check.log`). Se o projeto precisar de outra coisa, crie `scripts/check.local.sh`.
+No Rootora, o `check.sh` executa typecheck, lint e Jest. O Gradle do Android tem wrapper em `android/` e fica fora desse check. O log completo fica em `.harness/ultimo-check.log`.
 
 ## Fluxo de trabalho
 
-Feature com tela, várias regras ou documentos do cliente: especificação e protótipo nascem no chat (claude.ai ou ChatGPT, com `chat/INSTRUCOES-PROJETO.md`). Feature pequena pode ser especificada aqui pela própria `iniciar-feature`.
+Toda feature nasce na skill `especificar`: refinamento, entrevista até não sobrar dúvida, `spec.md`, `prototipo.html` (se tem tela) e `plano.md`, com uma única aprovação do responsável; ela publica a branch `feat/<NNN-nome>` e devolve o comando para seguir aqui. Caminho normal: sessão do claude.ai com o repositório e o Projeto do produto, onde ficam os documentos do cliente (`chat/INSTRUCOES-PROJETO.md`). Feature sem documento do cliente pode ser especificada aqui mesmo, pela mesma skill.
 
 | Situação | Trilha | Caminho |
 |---|---|---|
-| Feature nova ou mudança de regra | padrão ou crítica | `iniciar-feature` → `implementar` (uma fatia, ou `todas`) → `revisar` → PR |
+| Feature nova ou mudança de regra | padrão ou crítica | `especificar` → `iniciar-feature` → `implementar` (uma fatia, ou `todas`) → `revisar` → PR |
 | Projeto novo, ou stack/estrutura mudou | — | `configurar-projeto` |
 | Bug, ajuste visual, refactor pequeno, dependência (até ~1 dia, sem regra nova) | rápida | `ajuste-rapido` |
 | "Onde estamos? O que falta?" | — | `status` |
 
 - **Trilha crítica** quando a mudança toca algum caminho de `.agents/trilha-critica.txt` (autenticação, permissões, regras do Firebase, pagamento, migrations, infra, CI, harness). Muda só o rigor da revisão, não o fluxo.
-- Uma feature por vez, backend e contratos antes do frontend. Toda branch de feature parte da integração configurada e todo PR de feature tem essa base.
-- Uma feature = uma branch `feat/<NNN-nome>` = uma pasta `docs/specs/<NNN-nome>/` com `spec.md`, `plano.md`, `prototipo.html` (se tem tela) e `revisao.md`.
+- Uma feature = uma branch `feat/<NNN-nome>` = uma pasta `docs/specs/<NNN-nome>/` com `spec.md`, `plano.md`, `prototipo.html` (quando a seção Telas da spec lista tela; nunca em outra pasta) e `revisao.md`.
 - Fatia = 1 commit (ou poucos) na branch, com seus testes. O estado vive no `plano.md`, não no histórico da conversa.
 
 ## Autonomia (o que você decide sozinho)
@@ -50,7 +46,7 @@ Execução: editar, testar, instalar o que já está no lockfile, commitar, faze
 Pare e pergunte ao responsável só quando:
 1. a spec não cobre uma regra de negócio, ou parece errada (nunca invente regra);
 2. a mudança aumentaria o escopo da spec;
-3. a ação é irreversível ou sai do repositório (deploy, dados reais, push em branch protegida (`main`, integração, histórico), apagar dados). Push da branch da feature e PR não contam;
+3. a ação é irreversível ou sai do repositório (deploy, dados reais, push na `main`, apagar dados). Push da branch da feature e PR não contam;
 4. precisa de dependência nova com impacto relevante (tamanho, licença, segurança).
 
 Ao perguntar, traga a sua recomendação e o motivo. Uma pergunta por vez.
@@ -63,7 +59,7 @@ Ao perguntar, traga a sua recomendação e o motivo. Uma pergunta por vez.
 4. Comportamento novo ou alterado vem com teste. Cada CT da spec tem um teste com o ID no nome (`CT-03: ...`).
 5. Migration ou regra de dados já aplicada não é editada; crie uma nova.
 6. Não altere arquivos listados em `.agents/protegidos.txt` (o hook bloqueia). Se um parecer errado, descreva a divergência.
-7. Não faça push direto na `main`, na integração configurada ou em `archive/*`, não apague essas branches, não faça push forçado, merge de PR nem deploy. O responsável faz.
+7. Não faça push na `main`, push forçado, merge de PR nem deploy. O responsável faz.
 8. Não declare pronto com `check.sh` falhando. Se não conseguir resolver em 3 tentativas, pare e explique.
 9. Mudança de regra, valor ou critério na `spec.md` durante a implementação só com confirmação do responsável, citando "decisão do responsável em AAAA-MM-DD".
 
@@ -86,15 +82,16 @@ Definidos uma vez em `.agents/agents/` (modelo e esforço por nível em `.agents
 | Dev | sessão principal ou `dev` | Uma fatia: a sessão. `implementar todas`: um `dev` por fatia, em sequência, cada um com contexto limpo |
 | QA | `qa` / `qa-critico` (risco de mudança sensível) | Revisão em contexto limpo, sem editar código: spec cumprida, regras inegociáveis, quebra e vulnerabilidade. Melhorias vão para `docs/pendencias.md` |
 | Explorador | `explorador` (modelo leve) | Busca somente leitura |
-| PM | skill `produto` (e o chat) | Visão, escopo, roadmap |
-| UX | skill `prototipar` (e o chat) | Protótipo e estados de tela |
+| PM e analista de requisitos | skills `produto` e `especificar` | Visão, escopo, roadmap; refinamento, entrevista, spec e plano com uma aprovação |
+| UX | skill `prototipar` (chamada pela `especificar`) | Protótipo e estados de tela |
+| Revisor de spec | `revisor-spec` (modelo forte) | Spec da trilha crítica ou grande, em contexto limpo, antes da aprovação |
 | Gerente de projeto | skill `status` + `docs/roadmap.md` | Onde estamos, próximo passo, riscos |
 
 Como acionar um subagente: ver seção "Ferramenta". Se subagentes não estiverem disponíveis, execute a skill correspondente numa sessão nova.
 
 ## Skills
 
-Fluxo: `iniciar-feature`, `planejar`, `implementar`, `revisar`, `ajuste-rapido`, `status`, `configurar-projeto`.
+Fluxo: `especificar`, `iniciar-feature`, `planejar`, `implementar`, `revisar`, `ajuste-rapido`, `status`, `configurar-projeto`.
 Qualidade: `criterios-revisao` (fonte única do que bloqueia), `seguranca`, `testes`.
 Produto e design: `produto`, `arquitetura`, `prototipar`.
 Stack: `stack-web-react`, `stack-firebase`, `stack-react-native`, `stack-backend`.

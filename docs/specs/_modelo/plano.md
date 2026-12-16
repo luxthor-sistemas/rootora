@@ -11,7 +11,10 @@
 
 ## Impacto
 - **Criar:** `caminho` — responsabilidade
-- **Alterar:** `caminho` — o que muda
+- **Alterar:** `caminho` — o que muda (só arquivo que existe; o `verificar_spec.py` confere)
+- **Consumidores:** [quem usa o contrato que muda (rota, campo, evento, função exportada) e a tarefa que o atualiza; ou "nenhum"]
+- **Testes existentes afetados:** [arquivo — por quê; ou "nenhum"]
+- **Configuração e dados:** [variável de ambiente, índice, segredo, migração de dados existentes; ou "nenhum"]
 - **Riscos:** [ex.: migration com valor default; índice composto no Firestore; regra de segurança a ajustar]
 
 ## Matriz de rastreabilidade (CT → teste → evidência)

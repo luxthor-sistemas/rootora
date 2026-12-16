@@ -22,6 +22,7 @@ Entrada: feature e fatia que o responsável passou. Sem feature, use a da branch
 - Fatia com decisão técnica difícil não prevista no plano: consulte o `arquiteto` antes de codar.
 
 ## 3. Executar uma fatia
+0. **Fatia contra o código de hoje:** siga a skill `planejar`, seção "Fatia antes de executar". Se ela disser "fatia em dia", siga; senão, ela reescreve só essa fatia, e você commita esse ajuste do `plano.md` junto com a fatia.
 1. Leia a fatia no `plano.md`, a `spec.md` inteira (regras, mensagens, rótulos) e, se há tela, o `prototipo.html` (fluxo, campos, controles; não copie o HTML — reconstrua com os componentes do projeto). Carregue a skill de stack.
 2. Para regra de negócio e correção de bug, **teste primeiro**: escreva o teste do CT, veja falhar pelo motivo certo, implemente. Para tela e glue code, teste junto com o código é suficiente.
 3. Implemente seguindo `docs/coding-standards.md`, a skill `seguranca` (todo endpoint, consulta, regra de acesso e log) e a skill de stack. Antes de criar utilitário, procure se já existe.

@@ -2,10 +2,9 @@
 
 - **Status:** rascunho | aprovada | em implementação | concluída
 - **Trilha:** padrão | crítica
-- **Tela:** sim (ver `prototipo.html`) | não
 - **Data:** AAAA-MM-DD
 
-> Spec autossuficiente: quem implementa não tem acesso à conversa do chat nem aos documentos do cliente. Tudo que importa está aqui. Seções que não se aplicam: escreva "Não se aplica." em vez de apagar.
+> Spec autossuficiente: quem implementa não tem acesso à conversa da especificação nem aos documentos do cliente. Tudo que importa está aqui. Seções que não se aplicam: escreva "Não se aplica." em vez de apagar.
 
 ## 1. Objetivo
 [3 a 5 linhas: problema, para quem, resultado esperado.]
@@ -31,6 +30,9 @@
 ## 5. Dados e contratos
 [Entidades/coleções e campos (tipo, obrigatório, limite). Endpoints, Cloud Functions ou eventos: verbo, caminho, entrada, saída, códigos de erro. Só o que é contrato; detalhe interno fica para quem implementa.]
 
+- **Dados que já existem:** [o que acontece com os registros antigos diante do campo ou da regra nova (valor padrão, migração, nada muda)]
+- **Configuração nova:** [variável de ambiente, índice, segredo, serviço externo; ou "nenhuma"]
+
 ## 6. Permissões e dados sensíveis
 - **Quem pode fazer o quê:** [papel → ação]
 - **Isolamento:** [por tenant/dono; onde é filtrado]
@@ -48,7 +50,7 @@ Toda ameaça tem controle. Controle que é comportamento testável vira CA (com 
 | O que a resposta ou o erro revelam | |
 
 ## 7. Telas
-[Se tem tela: lista de telas, campos, ações, mensagens exibidas e estados (carregando, vazio, erro, sucesso, sem permissão). Referência visual: `prototipo.html`. Em divergência, vale esta spec. Senão: "Sem tela."]
+[Esta seção decide se a feature tem tela. Com tela nova ou alterada: lista de telas, campos, ações, mensagens exibidas e estados (carregando, vazio, erro, sucesso, sem permissão); o `prototipo.html` fica nesta mesma pasta (skill `prototipar`) e, em divergência, vale esta spec. Sem tela: apague a tabela, escreva só "Sem tela." e não crie protótipo.]
 
 | Tela | Campos e ações | Estados | CA |
 |---|---|---|---|

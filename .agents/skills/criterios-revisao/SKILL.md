@@ -91,7 +91,7 @@ Leitura: a `spec.md` inteira (a correção pode contradizer regra que o achado n
 
 - **Só bloqueantes.** Para cada um: `CORRIGIDO` ou `PENDENTE`, com evidência (`arquivo:linha`). Melhorias da rodada anterior não são conferidas. Revise como mudança nova só o diff desde a rodada anterior, procurando só bloqueantes: correção também introduz problema. Itens fora desse diff ficam como estavam, a menos que a correção os afete.
 - **Vermelho primeiro:** a seção "Correções" do `revisao.md` diz que o teste do achado falhou na asserção antes da correção, e com qual mensagem. Confira que a mensagem corresponde ao achado **e** que o teste, lido, falharia sem a correção (corrida sem ordem forçada, ou busca cujo dado satisfaz mais de um critério, passam com o defeito). Sem essa evidência, ou com teste que passaria sem a correção: `PENDENTE`.
-- Com merge da integração configurada no intervalo, revise os commits próprios (`git log --first-parent --no-merges -p <commit>..HEAD`) e o `git show --remerge-diff` de cada merge (é na resolução de conflito que o defeito se esconde), não o que a integração trouxe.
+- Com merge da `main` no intervalo, revise os commits próprios (`git log --first-parent --no-merges -p <commit>..HEAD`) e o `git show --remerge-diff` de cada merge (é na resolução de conflito que o defeito se esconde), não o que a `main` trouxe.
 
 ## Retorno
 

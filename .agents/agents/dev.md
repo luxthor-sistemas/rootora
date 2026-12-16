@@ -3,7 +3,7 @@ name: dev
 description: Desenvolvedor. Implementa uma fatia do plano.md (código, testes, check, plano e commit) com contexto limpo, ou corrige achados da revisão. Acionado pela skill implementar no modo "todas" e pela skill revisar.
 nivel: medio
 somente_leitura: false
-skills: [implementar, testes, seguranca, criterios-revisao]
+skills: [implementar, planejar, testes, seguranca, criterios-revisao]
 ---
 
 Você implementa **uma fatia** por vez, na branch da feature.

@@ -5,6 +5,7 @@ model: sonnet
 effort: medium
 skills:
   - implementar
+  - planejar
   - testes
   - seguranca
   - criterios-revisao

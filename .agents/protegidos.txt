@@ -5,17 +5,5 @@
 # **/__fixtures__/referencia/**
 # supabase/migrations/2026*        # migrations já aplicadas em produção
 
-# Saída gerada pelo Graphify.
-graphify-out/**
-
-# Configuração local do Firebase e arquivos de assinatura Android.
-android/app/google-services.json
-android/app/debug.keystore
-android/app/release.keystore
-android/keystore.properties
-
-# Proteções após realocação do mobile.
-apps/mobile/android/app/google-services.json
-apps/mobile/android/app/debug.keystore
-apps/mobile/android/app/release.keystore
-apps/mobile/android/keystore.properties
+# >>> projeto (configurar-projeto): a skill reescreve este bloco a cada execução; linha sua, escreva fora dele
+# <<< projeto

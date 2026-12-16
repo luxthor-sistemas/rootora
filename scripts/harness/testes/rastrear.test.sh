@@ -9,7 +9,7 @@ falhas=0
 falha() { echo "FALHOU: $*"; falhas=$((falhas+1)); }
 
 mkdir -p "$tmp/scripts/harness" "$tmp/docs/specs/001-x" "$tmp/src"
-cp "$dir/rastrear.py" "$dir/base.sh" "$tmp/scripts/harness/"
+cp "$dir/rastrear.py" "$tmp/scripts/harness/"
 cd "$tmp" || exit 1
 git init -q -b main . && git config user.email t@t && git config user.name t
 cat >src/a.test.ts <<'T'

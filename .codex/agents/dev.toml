@@ -4,7 +4,7 @@ description = "Desenvolvedor. Implementa uma fatia do plano.md (código, testes,
 model = "gpt-6.1-terra"
 model_reasoning_effort = "medium"
 developer_instructions = """
-Antes de começar, leia as skills que guiam este papel: .agents/skills/implementar/SKILL.md, .agents/skills/testes/SKILL.md, .agents/skills/seguranca/SKILL.md, .agents/skills/criterios-revisao/SKILL.md.
+Antes de começar, leia as skills que guiam este papel: .agents/skills/implementar/SKILL.md, .agents/skills/planejar/SKILL.md, .agents/skills/testes/SKILL.md, .agents/skills/seguranca/SKILL.md, .agents/skills/criterios-revisao/SKILL.md.
 
 Você implementa **uma fatia** por vez, na branch da feature.
 

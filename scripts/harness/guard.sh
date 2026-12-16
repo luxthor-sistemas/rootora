@@ -109,7 +109,6 @@ autoprotegidos=(
   .agents/protegidos.txt
   .agents/trilha-critica.txt
   .agents/trilha-sensivel.txt
-  .agents/base-branch.txt
   .github/workflows/harness.yml
 )
 
@@ -238,14 +237,9 @@ fi
 # git: opções globais (-C dir, -c chave=valor, --algo) antes do subcomando.
 git_re='git([[:space:]]+(-[cC][[:space:]]+[^[:space:]]+|--[^[:space:]]+))*[[:space:]]+'
 
-# git push: sem força, sem --all/--mirror, nunca em produção, integração ou histórico.
-branch_protegida() {
-  local alvo="${1#refs/heads/}"
-  [[ "$alvo" == main || "$alvo" == master || "$alvo" == "$integracao" || "$alvo" == archive/* ]]
-}
+# git push: sem força, sem --all/--mirror, nunca na branch principal.
 push_re="${git_re}push"
 if grep -Eq "$push_re" <<<"$cmd"; then
-  integracao=$(bash "$aqui/base.sh" nome "$root") || bloquear "base de integração inválida."
   if grep -Eq '(--force|--force-with-lease|[[:space:]]-f([[:space:]]|$)|[[:space:]]\+[^[:space:]]+)' <<<"$cmd"; then
     bloquear "push forçado não é permitido."
   fi
@@ -256,11 +250,8 @@ if grep -Eq "$push_re" <<<"$cmd"; then
     sem_aspas=${trecho//[\"\']/}
     read -ra args <<<"${sem_aspas#*push}"
     for arg in "${args[@]}"; do
-      if branch_protegida "${arg##*:}"; then
-        bloquear "push direto ou exclusão de branch protegida não é permitido; abra um PR."
-      fi
-      if [[ "$arg" == *\**:* || "$arg" == *:*\** ]]; then
-        bloquear "push com refspec curinga não é permitido."
+      if [[ "$arg" =~ ^([^:]*:)?(refs/heads/)?(main|master)$ ]]; then
+        bloquear "push direto na branch principal não é permitido; abra um PR."
       fi
       [[ "$arg" == :?* ]] && perguntar "push que apaga a branch remota '${arg#:}'"
     done
@@ -269,8 +260,8 @@ if grep -Eq "$push_re" <<<"$cmd"; then
     perguntar "push que apaga branch ou tag remota"
   fi
   branch=$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null)
-  if branch_protegida "$branch"; then
-    bloquear "a branch atual é protegida; crie uma branch de feature antes do push."
+  if [[ "$branch" == "main" || "$branch" == "master" ]]; then
+    bloquear "a branch atual é a principal; crie uma branch antes do push."
   fi
 fi
 

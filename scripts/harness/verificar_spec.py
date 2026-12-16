@@ -8,7 +8,7 @@ Uso:
 Falha (saída 1) se encontrar: placeholder ou dúvida em aberto, RN sem fonte ou nunca usada, CA sem CT,
 CA de erro sem a mensagem exata, CT apontando para CA inexistente, CT sem "Entra por" e "Confere" (ou sem
 "Prova", no formato antigo), recurso por ID sem CT de isolamento, ameaça sem controle, tela sem protótipo ou
-sem estados, CA e CT da spec ausentes do plano.
+sem estados, protótipo de spec "Sem tela.", CA e CT da spec ausentes do plano, arquivo a alterar que não existe.
 """
 from __future__ import annotations
 
@@ -103,20 +103,40 @@ def conferir(pasta: Path) -> list[str]:
                 if ref.startswith("CA") and ref not in cas or ref.startswith("RN") and not re.search(rf"^\|\s*{ref}\s*\|", spec, re.M):
                     novos.append(f"spec.md: ameaça cita {ref}, que não existe")
 
-    if re.search(r"\*\*Tela:\*\*\s*sim", spec, re.I) and not (pasta / "prototipo.html").exists():
-        erros.append("spec.md diz 'Tela: sim', mas falta prototipo.html")
-    if re.search(r"\*\*Tela:\*\*\s*sim", spec, re.I):
+    # Tela: quem decide é a seção Telas (o campo "Tela:" do cabeçalho, de specs antigas, só precisa concordar).
+    tem_secao_telas = bool(re.search(r"^##\s+\d*\.?\s*telas", spec, re.M | re.I))
+    telas = secao(spec, r"telas")
+    sem_tela = bool(re.search(r"sem tela|n[ãa]o se aplica", telas, re.I))
+    tem_tela = tem_secao_telas and bool(telas.strip()) and not sem_tela
+    cabecalho = re.search(r"\*\*Tela:\*\*\s*(sim|n[ãa]o)", spec, re.I)
+    if cabecalho and not tem_secao_telas:
+        tem_tela = cabecalho.group(1).lower() == "sim"
+    elif cabecalho and (cabecalho.group(1).lower() == "sim") != tem_tela:
+        erros.append(f"spec.md: o cabeçalho diz 'Tela: {cabecalho.group(1)}', mas a seção Telas diz o contrário")
+    if not tem_secao_telas and not cabecalho:
+        novos.append("spec.md: falta a seção Telas (escreva \"Sem tela.\" se não houver)")
+    proto = (pasta / "prototipo.html").exists()
+    if tem_tela and not proto:
+        erros.append("spec.md tem tela, mas falta prototipo.html na pasta da spec")
+    if sem_tela and proto:
+        erros.append("spec.md diz \"Sem tela.\", mas existe prototipo.html na pasta")
+    if tem_tela:
         linhas_tela = [
             [c.strip() for c in l.strip().strip("|").split("|")]
             for l in secao(spec, r"telas").splitlines()
             if l.lstrip().startswith("|") and not re.fullmatch(r"[\s|:-]+", l)
         ][1:]  # sem o cabeçalho
         if not any(len(c) >= 4 and c[0] and c[2] and c[3] for c in linhas_tela):
-            novos.append("spec.md: 'Tela: sim', mas a seção Telas não tem tela com estados e CA preenchidos")
+            novos.append("spec.md: tem tela, mas a seção Telas não tem tela com estados e CA preenchidos")
 
     plano_p = pasta / "plano.md"
     if plano_p.exists():
         plano = plano_p.read_text(encoding="utf-8")
+        # Impacto: todo arquivo a alterar existe no repositório (o que não existe vai em "Criar").
+        for linha in re.findall(r"^\s*-\s*\*\*Alterar:\*\*(.*)$", plano, re.M):
+            for caminho in re.findall(r"`([^`\s]+)`", linha):
+                if not any(c in caminho for c in "*?<>[") and not (RAIZ / caminho).exists():
+                    novos.append(f"plano.md: 'Alterar' cita {caminho}, que não existe (é 'Criar'?)")
         for n, linha in enumerate(plano.splitlines(), 1):
             if PLACEHOLDER.search(linha):
                 erros.append(f"plano.md:{n}: placeholder ou pendência: {linha.strip()[:90]}")
