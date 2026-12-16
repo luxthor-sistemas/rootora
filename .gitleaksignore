@@ -1,0 +1,5 @@
+# Fixtures históricos do teste de mascaramento da auditoria.
+10def3cce12a47c6c0918ad49c3c17aa213f5641:scripts/harness/testes/auditar.test.sh:curl-auth-header:25
+10def3cce12a47c6c0918ad49c3c17aa213f5641:scripts/harness/testes/auditar.test.sh:generic-api-key:30
+10def3cce12a47c6c0918ad49c3c17aa213f5641:scripts/harness/testes/auditar.test.sh:aws-access-token:31
+10def3cce12a47c6c0918ad49c3c17aa213f5641:scripts/harness/testes/auditar.test.sh:aws-access-token:35
