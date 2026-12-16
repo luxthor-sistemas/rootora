@@ -17,6 +17,7 @@ Backlog técnico inicial identificado na análise estática do V1; não é regis
 ## Melhorias (achados não bloqueantes)
 | Data | Feature | Arquivo | Origem | Sugestão |
 |---|---|---|---|---|
+| 2026-12-16 | Integração 2.0 | scripts/harness/testes/guard.test.sh:8 | revisão a501878 | [teste] Tornar determinístico o caminho usado nos casos de acesso fora do projeto. Com um `TMPDIR` aninhado, o caminho do teste pode continuar sob a pasta temporária que o guard libera. |
 
 ## Regras para o harness
 | Data | Feature | Skill de destino | Regra proposta |
