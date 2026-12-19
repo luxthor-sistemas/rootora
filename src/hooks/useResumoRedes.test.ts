@@ -175,7 +175,7 @@ describe('HU-08 · useResumoRedes', () => {
     expect(firestoreMock.atualizarStatusStreak).not.toHaveBeenCalled();
     expect(firestoreMock.salvarDailyLog).not.toHaveBeenCalled();
     expect(firestoreMock.gravarUsoAppsNoDia).not.toHaveBeenCalled();
-    expect(firestoreMock.registrarResumoBloqueioNoDia).not.toHaveBeenCalled();
+    expect(firestoreMock.registrarResumoBloqueioNoDia).toBeUndefined();
   });
 
   it('recarregar() com falha de rede dispara o toast de atualização', async () => {

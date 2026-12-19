@@ -11,13 +11,6 @@ import {
   salvarDailyLog,
   garantirDailyLogDoDia,
   registrarSessaoFocoNoDia,
-  registrarInterceptacaoNoDia,
-  registrarResumoBloqueioNoDia,
-  salvarRegrasBloqueioImediatas,
-  salvarRegrasBloqueioPendentes,
-  cancelarRegrasBloqueioPendentes,
-  promoverRegrasBloqueioPendentes,
-  registrarConsentimentoAcessibilidade,
   registrarConsentimentoAcessoUso,
   atualizarPerfilUsuario,
   apagarTodosOsDadosDoUsuario,
@@ -28,7 +21,6 @@ import {
   desativarTarefaRecorrente,
   marcarOnboardingConcluido,
   gravarUsoAppsNoDia,
-  gravarAcessibilidadeNoDia,
   confirmarRotina,
   salvarAlternativaNoturna,
   editarHorarioRotinaManual,
@@ -276,75 +268,7 @@ describe('services/firestore', () => {
     });
   });
 
-  describe('registrarResumoBloqueioNoDia', () => {
-    it('CA-02: ao liberar a sessão registrarResumoBloqueioNoDia incrementa sessoesUsadas e acrescenta a intenção', async () => {
-      await salvarDailyLog('uid-1', '2026-09-15', {
-        data: '2026-09-15',
-        tarefas: [{ id: '1', titulo: 't', essencial: true, concluida: true }],
-        statusDia: 'cumprido',
-        escudoUsado: false,
-      });
-
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', {
-        sessoesUsadas: 1,
-        intencao: 'ver mensagens',
-      });
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', {
-        sessoesUsadas: 1,
-        intencao: 'assistir um video',
-      });
-
-      const log = await buscarDailyLog('uid-1', '2026-09-15');
-      expect(log?.resumoBloqueio).toEqual({
-        sessoesUsadas: 2,
-        intencoes: ['ver mensagens', 'assistir um video'],
-      });
-      expect(log?.statusDia).toBe('cumprido');
-      expect(log?.tarefas).toHaveLength(1);
-    });
-
-    it('CA-05: concluir a emergência incrementa emergencias do dia em 1', async () => {
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', { emergencias: 1 });
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', { emergencias: 1 });
-
-      const log = await buscarDailyLog('uid-1', '2026-09-15');
-      expect(log?.resumoBloqueio?.emergencias).toBe(2);
-    });
-
-    it('CA-01: usar o acesso rápido incrementa acessosRapidos e não emergencias', async () => {
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', { acessosRapidos: 1 });
-
-      const log = await buscarDailyLog('uid-1', '2026-09-15');
-      expect(log?.resumoBloqueio?.acessosRapidos).toBe(1);
-      expect(log?.resumoBloqueio?.emergencias).toBeUndefined();
-    });
-
-    it('CA-07: registrar a emergência não altera acessosRapidos nem sessoesUsadas', async () => {
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', {
-        sessoesUsadas: 1,
-        intencao: 'ver mensagens',
-      });
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', { acessosRapidos: 2 });
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', { emergencias: 1 });
-
-      const log = await buscarDailyLog('uid-1', '2026-09-15');
-      expect(log?.resumoBloqueio).toEqual({
-        sessoesUsadas: 1,
-        intencoes: ['ver mensagens'],
-        acessosRapidos: 2,
-        emergencias: 1,
-      });
-    });
-
-    it('sem nada a gravar (intenção vazia, contadores zerados): não escreve', async () => {
-      await registrarResumoBloqueioNoDia('uid-1', '2026-09-15', {
-        intencao: '',
-      });
-      expect(firestoreMock.setDoc).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('registrarSessaoFocoNoDia / registrarInterceptacaoNoDia (arrayUnion)', () => {
+  describe('registrarSessaoFocoNoDia (arrayUnion)', () => {
     function sessao(id: string) {
       return {
         id,
@@ -355,15 +279,6 @@ describe('services/firestore', () => {
         duracaoRealSeg: 300,
         resultado: 'parou' as const,
         criadoEm: '2026-09-15T12:00:00.000',
-      };
-    }
-
-    function interceptacao(app: string) {
-      return {
-        app,
-        hora: '2026-09-15T12:00:00.000',
-        estadoTela: 'A' as const,
-        acao: 'saiu' as const,
       };
     }
 
@@ -408,25 +323,6 @@ describe('services/firestore', () => {
         }),
         { merge: true },
       );
-    });
-
-    it('registrarInterceptacaoNoDia acrescenta sem apagar as interceptações já gravadas', async () => {
-      await registrarInterceptacaoNoDia(
-        'uid-1',
-        '2026-09-15',
-        interceptacao('com.instagram.android'),
-      );
-      await registrarInterceptacaoNoDia(
-        'uid-1',
-        '2026-09-15',
-        interceptacao('com.whatsapp'),
-      );
-
-      const log = await buscarDailyLog('uid-1', '2026-09-15');
-      expect(log?.interceptacoes).toEqual([
-        interceptacao('com.instagram.android'),
-        interceptacao('com.whatsapp'),
-      ]);
     });
 
     it('duas gravações "concorrentes" (mesma leitura de base) não se pisam', async () => {
@@ -769,86 +665,6 @@ describe('services/firestore', () => {
     });
   });
 
-  describe('salvarRegrasBloqueioImediatas / salvarRegrasBloqueioPendentes / cancelarRegrasBloqueioPendentes / promoverRegrasBloqueioPendentes', () => {
-    const regras = {
-      apps: ['com.instagram.android'],
-      janelas: [{ inicio: '09:00', fim: '18:00', diasSemana: [1, 2, 3, 4, 5] }],
-    };
-    const pendente = { ...regras, efetivaEm: '2026-09-25' };
-
-    it('salvarRegrasBloqueioImediatas grava regrasBloqueio sem mexer em outros campos', async () => {
-      await criarDocumentoUsuario('uid-1', 'a@a.com');
-      await salvarRegrasBloqueioImediatas('uid-1', regras);
-
-      const usuario = await buscarUsuario('uid-1');
-      expect(usuario).toMatchObject({ email: 'a@a.com', regrasBloqueio: regras });
-    });
-
-    it('salvarRegrasBloqueioPendentes grava regrasBloqueioPendentes sem tocar em regrasBloqueio', async () => {
-      await criarDocumentoUsuario('uid-1', 'a@a.com');
-      await salvarRegrasBloqueioImediatas('uid-1', regras);
-
-      await salvarRegrasBloqueioPendentes('uid-1', pendente);
-
-      const usuario = await buscarUsuario('uid-1');
-      expect(usuario).toMatchObject({
-        regrasBloqueio: regras,
-        regrasBloqueioPendentes: pendente,
-      });
-    });
-
-    it('salvarRegrasBloqueioPendentes substitui uma pendência anterior', async () => {
-      await criarDocumentoUsuario('uid-1', 'a@a.com');
-      await salvarRegrasBloqueioPendentes('uid-1', pendente);
-
-      const novaPendente = { apps: [], janelas: [], efetivaEm: '2026-09-26' };
-      await salvarRegrasBloqueioPendentes('uid-1', novaPendente);
-
-      const usuario = await buscarUsuario('uid-1');
-      expect(usuario?.regrasBloqueioPendentes).toEqual(novaPendente);
-    });
-
-    it('cancelarRegrasBloqueioPendentes apaga a pendência na hora', async () => {
-      await criarDocumentoUsuario('uid-1', 'a@a.com');
-      await salvarRegrasBloqueioPendentes('uid-1', pendente);
-
-      await cancelarRegrasBloqueioPendentes('uid-1');
-
-      const usuario = await buscarUsuario('uid-1');
-      expect(usuario?.regrasBloqueioPendentes).toBeNull();
-    });
-
-    it('promoverRegrasBloqueioPendentes grava a nova vigente e limpa a pendência', async () => {
-      await criarDocumentoUsuario('uid-1', 'a@a.com');
-      await salvarRegrasBloqueioImediatas('uid-1', regras);
-      await salvarRegrasBloqueioPendentes('uid-1', pendente);
-
-      await promoverRegrasBloqueioPendentes('uid-1', {
-        apps: pendente.apps,
-        janelas: pendente.janelas,
-      });
-
-      const usuario = await buscarUsuario('uid-1');
-      expect(usuario).toMatchObject({
-        regrasBloqueio: { apps: pendente.apps, janelas: pendente.janelas },
-        regrasBloqueioPendentes: null,
-      });
-    });
-  });
-
-  describe('registrarConsentimentoAcessibilidade', () => {
-    it('grava a data de consentimento sem mexer em outros campos', async () => {
-      await criarDocumentoUsuario('uid-1', 'a@a.com');
-      await registrarConsentimentoAcessibilidade('uid-1', '2026-09-24');
-
-      const usuario = await buscarUsuario('uid-1');
-      expect(usuario).toMatchObject({
-        email: 'a@a.com',
-        consentimentoAcessibilidade: '2026-09-24',
-      });
-    });
-  });
-
   describe('registrarConsentimentoAcessoUso', () => {
     it('CA-05: grava a data de consentimento sem mexer em outros campos', async () => {
       await criarDocumentoUsuario('uid-1', 'a@a.com');
@@ -1009,83 +825,6 @@ describe('services/firestore', () => {
       expect((await buscarDailyLog('uid-1', '2026-10-19'))?.usoApps).toEqual({
         'com.instagram.android': { segundos: 1500, aberturas: 4 },
       });
-    });
-  });
-
-  describe('gravarAcessibilidadeNoDia', () => {
-    const desligado = '2026-10-19T10:00:00.000-03:00';
-    const religado = '2026-10-19T11:00:00.000-03:00';
-
-    it('CA-05: gravarAcessibilidadeNoDia usa arrayUnion em desligadoEm e religadoEm com merge', async () => {
-      await gravarAcessibilidadeNoDia('uid-1', '2026-10-19', {
-        desligadoEm: [desligado],
-        religadoEm: [religado],
-      });
-      await gravarAcessibilidadeNoDia('uid-1', '2026-10-19', {
-        desligadoEm: [desligado],
-        religadoEm: [religado],
-      });
-
-      expect(firestoreMock.arrayUnion).toHaveBeenCalledWith(desligado);
-      expect(firestoreMock.arrayUnion).toHaveBeenCalledWith(religado);
-      expect(firestoreMock.setDoc).toHaveBeenLastCalledWith(
-        expect.anything(),
-        {
-          acessibilidade: {
-            desligadoEm: { __arrayUnion: [desligado] },
-            religadoEm: { __arrayUnion: [religado] },
-          },
-        },
-        { merge: true },
-      );
-      const log = await buscarDailyLog('uid-1', '2026-10-19');
-      expect(log?.acessibilidade).toEqual({
-        desligadoEm: [desligado],
-        religadoEm: [religado],
-      });
-    });
-
-    it('HU-03 critério 8: gravarAcessibilidadeNoDia não envia tarefas, statusDia nem escudoUsado', async () => {
-      await salvarDailyLog('uid-1', '2026-10-19', {
-        data: '2026-10-19',
-        tarefas: [{ id: '1', titulo: 'Estudar', essencial: true, concluida: true }],
-        statusDia: 'cumprido',
-        escudoUsado: false,
-      });
-
-      await gravarAcessibilidadeNoDia('uid-1', '2026-10-19', {
-        desligadoEm: [desligado],
-        religadoEm: [],
-      });
-
-      const payload = firestoreMock.setDoc.mock.calls.at(-1)[1];
-      expect(Object.keys(payload)).toEqual(['acessibilidade']);
-      expect(payload.acessibilidade).toEqual({
-        desligadoEm: { __arrayUnion: [desligado] },
-      });
-      const log = await buscarDailyLog('uid-1', '2026-10-19');
-      expect(log?.tarefas).toHaveLength(1);
-      expect(log?.statusDia).toBe('cumprido');
-    });
-
-    it('HU-03 critério 8: gravarAcessibilidadeNoDia sem eventos não grava nada', async () => {
-      firestoreMock.setDoc.mockClear();
-      await gravarAcessibilidadeNoDia('uid-1', '2026-10-19', {
-        desligadoEm: [],
-        religadoEm: [],
-      });
-      expect(firestoreMock.setDoc).not.toHaveBeenCalled();
-    });
-
-    it('CA-05: buscarDailyLog devolve acessibilidade quando o documento tem o campo', async () => {
-      await gravarAcessibilidadeNoDia('uid-1', '2026-10-19', {
-        desligadoEm: [desligado],
-        religadoEm: [],
-      });
-      expect((await buscarDailyLog('uid-1', '2026-10-19'))?.acessibilidade).toEqual({
-        desligadoEm: [desligado],
-      });
-      expect((await buscarDailyLog('uid-1', '2026-10-20'))).toBeNull();
     });
   });
 

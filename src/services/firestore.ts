@@ -6,7 +6,6 @@ import {
   getDoc,
   getDocs,
   getFirestore,
-  increment,
   limit,
   query,
   serverTimestamp,
@@ -19,7 +18,6 @@ import {
   Desafio,
   EstadoStreak,
   FocoProcrastinacao,
-  Interceptacao,
   RegrasBloqueio,
   RegrasBloqueioPendentes,
   Rotina,
@@ -229,8 +227,8 @@ export async function atualizarEstadoStreak(
 
 /**
  * `tarefas`/`statusDia`/`escudoUsado` podem estar ausentes num documento
- * que EXISTE: `registrarSessaoFocoNoDia`/`registrarInterceptacaoNoDia`
- * gravam `dailyLogs/{data}` com `setDoc({ campo: arrayUnion(...) },
+ * existente: `registrarSessaoFocoNoDia`
+ * grava `dailyLogs/{data}` com `setDoc({ campo: arrayUnion(...) },
  * { merge: true })`, que cria o documento na primeira vez sem nenhum
  * desses três campos (ex: uma sessão de foco é registrada antes de
  * qualquer tarefa ser tocada no dia). Sem normalizar aqui, todo consumidor
@@ -548,153 +546,6 @@ export async function gravarUsoAppsNoDia(
     corpo.ultimoUsoAntesPausaLonga = horarios.ultimoUsoAntesPausaLonga;
   }
   await setDoc(referencia, { usoApps: corpo }, { merge: true });
-}
-
-/**
- * Acrescenta eventos de acessibilidade (ISO 8601) em
- * `acessibilidade.desligadoEm`/`religadoEm` via `arrayUnion` — reenviar o
- * mesmo evento não duplica (RN-07). O payload tem só a chave
- * `acessibilidade`: tarefas, statusDia e escudoUsado ficam intocados (RN-08).
- * Objeto aninhado, não chave com ponto (setDoc a trataria como literal).
- */
-export async function gravarAcessibilidadeNoDia(
-  uid: string,
-  data: string,
-  eventos: { desligadoEm: string[]; religadoEm: string[] },
-): Promise<void> {
-  const acessibilidade: Record<string, unknown> = {};
-  if (eventos.desligadoEm.length > 0) {
-    acessibilidade.desligadoEm = arrayUnion(...eventos.desligadoEm);
-  }
-  if (eventos.religadoEm.length > 0) {
-    acessibilidade.religadoEm = arrayUnion(...eventos.religadoEm);
-  }
-  if (Object.keys(acessibilidade).length === 0) {
-    return;
-  }
-  const referencia = doc(getFirestore(), 'users', uid, 'dailyLogs', data);
-  await setDoc(referencia, { acessibilidade }, { merge: true });
-}
-
-/** Acrescenta UMA interceptação via `arrayUnion` — mesmo racional de registrarSessaoFocoNoDia. */
-export async function registrarInterceptacaoNoDia(
-  uid: string,
-  data: string,
-  interceptacao: Interceptacao,
-): Promise<void> {
-  const referencia = doc(getFirestore(), 'users', uid, 'dailyLogs', data);
-  await setDoc(
-    referencia,
-    { interceptacoes: arrayUnion(interceptacao) },
-    { merge: true },
-  );
-}
-
-/**
- * Acumula no resumo de sessões do dia (`resumoBloqueio`, só pra
- * estatísticas futuras): contadores via `increment` e intenções via
- * `arrayUnion`, ambos atômicos — nunca lê antes de gravar, então liberações
- * concorrentes não se pisam. Só grava o que veio em `parcial`.
- */
-export async function registrarResumoBloqueioNoDia(
-  uid: string,
-  data: string,
-  parcial: {
-    sessoesUsadas?: number;
-    acessosRapidos?: number;
-    emergencias?: number;
-    intencao?: string;
-  },
-): Promise<void> {
-  const resumo: Record<string, unknown> = {};
-  if (parcial.acessosRapidos) {
-    resumo.acessosRapidos = increment(parcial.acessosRapidos);
-  }
-  if (parcial.emergencias) {
-    resumo.emergencias = increment(parcial.emergencias);
-  }
-  if (parcial.sessoesUsadas) {
-    resumo.sessoesUsadas = increment(parcial.sessoesUsadas);
-  }
-  if (parcial.intencao) {
-    resumo.intencoes = arrayUnion(parcial.intencao);
-  }
-  if (Object.keys(resumo).length === 0) {
-    return;
-  }
-  const referencia = doc(getFirestore(), 'users', uid, 'dailyLogs', data);
-  await setDoc(referencia, { resumoBloqueio: resumo }, { merge: true });
-}
-
-/**
- * Primeira configuração de bloqueio de apps — só chamada quando
- * `regrasBloqueio` ainda não existe (ver decidirGravacaoRegrasBloqueio em
- * domain/appBlock.ts), então vale imediatamente.
- */
-export async function salvarRegrasBloqueioImediatas(
-  uid: string,
-  regras: RegrasBloqueio,
-): Promise<void> {
-  await setDoc(documentoUsuario(uid), { regrasBloqueio: regras }, { merge: true });
-}
-
-/**
- * Qualquer alteração às regras depois da primeira configuração — grava só
- * em `regrasBloqueioPendentes`, nunca em `regrasBloqueio` (ver
- * decidirGravacaoRegrasBloqueio). Substitui uma pendência anterior, se
- * houver.
- */
-export async function salvarRegrasBloqueioPendentes(
-  uid: string,
-  pendente: RegrasBloqueioPendentes,
-): Promise<void> {
-  await setDoc(
-    documentoUsuario(uid),
-    { regrasBloqueioPendentes: pendente },
-    { merge: true },
-  );
-}
-
-/** "Cancelar alteração" — apaga a pendência na hora, sem esperar efetivaEm. */
-export async function cancelarRegrasBloqueioPendentes(uid: string): Promise<void> {
-  await setDoc(
-    documentoUsuario(uid),
-    { regrasBloqueioPendentes: null },
-    { merge: true },
-  );
-}
-
-/**
- * Grava o resultado de uma promoção pendente→vigente (ver
- * aplicarRegrasBloqueioPendentesSeVencidas) — chamado pelo hook que
- * sincroniza o Firestore a cada abertura do app, nunca pela tela de
- * configuração em si.
- */
-export async function promoverRegrasBloqueioPendentes(
-  uid: string,
-  regras: RegrasBloqueio,
-): Promise<void> {
-  await setDoc(
-    documentoUsuario(uid),
-    { regrasBloqueio: regras, regrasBloqueioPendentes: null },
-    { merge: true },
-  );
-}
-
-/**
- * Grava a data de consentimento da divulgação em destaque do Accessibility
- * Service — chamado só ao tocar "Concordo e quero ativar", nunca antes de
- * abrir as configurações do sistema.
- */
-export async function registrarConsentimentoAcessibilidade(
-  uid: string,
-  dataISO: string,
-): Promise<void> {
-  await setDoc(
-    documentoUsuario(uid),
-    { consentimentoAcessibilidade: dataISO },
-    { merge: true },
-  );
 }
 
 /**

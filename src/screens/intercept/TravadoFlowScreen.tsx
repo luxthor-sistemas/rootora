@@ -250,7 +250,6 @@ export function TravadoFlowScreen({
             tarefaId={parametrosSessao.tarefaId}
             origem={origem}
             estadoTravado={parametrosSessao.estadoTravado}
-            bloquearAppsSelecionados={origem === 'travado' && parametrosSessao.tarefaId !== null}
             pararAoVoltar={pararAoVoltar}
             onMarcarTarefaComoFeita={() =>
               handleTarefaConcluida(parametrosSessao.tarefaId)

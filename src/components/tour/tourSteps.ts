@@ -32,7 +32,7 @@ export const TOUR_PASSOS: TourPasso[] = [
   {
     alvo: 'abaPerfil',
     texto:
-      'Aqui ficam suas configurações — porquê, notificações, bloqueio de apps e sua conta.',
+      'Aqui ficam suas configurações — porquê, notificações e sua conta.',
   },
 ];
 

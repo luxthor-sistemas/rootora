@@ -5,7 +5,6 @@ import { useDailyTasks } from './useDailyTasks';
 jest.mock('../services/firestore');
 jest.mock('../services/analytics');
 jest.mock('../services/crashlytics');
-jest.mock('../native/AccessibilityDetection');
 jest.mock('./useToast');
 
 const {
@@ -18,7 +17,6 @@ const {
   desativarTarefaRecorrente,
   adicionarTarefaAoDailyLog,
 } = require('../services/firestore');
-const { salvarSnapshotDoDia } = require('../native/AccessibilityDetection');
 const { logTarefaCriada, logTarefaConcluida } = require('../services/analytics');
 const { registrarErro } = require('../services/crashlytics');
 const { useToast } = require('./useToast');
@@ -841,37 +839,6 @@ describe('useDailyTasks', () => {
         addListener.mockRestore();
         jest.useRealTimers();
       }
-    });
-  });
-
-  describe('espelho do snapshot pro lado nativo (Etapa 3/4)', () => {
-    it('toda persistência de tarefas chama salvarSnapshotDoDia com o array atualizado', async () => {
-      buscarDailyLog.mockResolvedValue(null);
-      const { result } = await renderHook(() => useDailyTasks('uid-1'));
-      await waitFor(() => expect(result.current.carregando).toBe(false));
-
-      await act(async () => {
-        await result.current.adicionarTarefa('Nova', true);
-      });
-
-      expect(salvarSnapshotDoDia).toHaveBeenCalledWith({
-        tarefas: expect.arrayContaining([
-          expect.objectContaining({ titulo: 'Nova' }),
-        ]),
-      });
-    });
-
-    it('falha ao salvar no Firestore: não chama salvarSnapshotDoDia', async () => {
-      buscarDailyLog.mockResolvedValue(null);
-      salvarDailyLog.mockRejectedValueOnce(new Error('offline'));
-      const { result } = await renderHook(() => useDailyTasks('uid-1'));
-      await waitFor(() => expect(result.current.carregando).toBe(false));
-
-      await act(async () => {
-        await result.current.adicionarTarefa('Nova', true);
-      });
-
-      expect(salvarSnapshotDoDia).not.toHaveBeenCalled();
     });
   });
 

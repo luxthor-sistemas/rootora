@@ -6,15 +6,15 @@
 
 ## Painel (atualize a cada parada)
 
-- **Feito:** código e testes automatizados da fatia 01; isolamento verificado nos emuladores Firebase Auth e Firestore; APK debug ARM64 gerado em `android/app/build/outputs/apk/debug/app-debug.apk`.
-- **Falta:** 02 retirada do bloqueio e 03 limpeza do Progresso.
+- **Feito:** código e testes automatizados da fatia 01; isolamento verificado nos emuladores Firebase Auth e Firestore; fatia 02 implementada e manifestos mesclados debug/release conferidos.
+- **Falta:** 03 limpeza do Progresso.
 - **Bloqueios / decisões pendentes:** ensaios em aparelho físico adiados pelo responsável; coleta ponta a ponta ainda pendente.
-- **Próximo passo exato:** implementar a fatia 02 e conferir os manifestos mesclados.
+- **Próximo passo exato:** implementar a fatia 03 e rodar a verificação completa.
 
 ## Impacto
 
 - **Criar:** `android/app/src/main/java/com/luxthorapps/rootora/RootoraUsoAppsPackage.kt`, registrando apenas a ponte de uso. Registrar a evidência Android e Firebase nesta matriz e no resultado da revisão.
-- **Alterar:** `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/luxthorapps/rootora/MainApplication.kt`, `android/app/src/main/java/com/luxthorapps/rootora/MainActivity.kt`, `android/app/src/main/java/com/luxthorapps/rootora/RootoraAccessibilityPackage.kt`, `android/app/src/main/java/com/luxthorapps/rootora/RootoraUsoAppsModule.kt`, `index.js` e `src/native/UsoApps.ts` — separar registro de uso e retirar entradas nativas legadas.
+- **Alterar:** `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/luxthorapps/rootora/MainApplication.kt`, `android/app/src/main/java/com/luxthorapps/rootora/MainActivity.kt`, `android/app/src/main/java/com/luxthorapps/rootora/RootoraUsoAppsModule.kt`, `index.js` e `src/native/UsoApps.ts` — separar registro de uso e retirar entradas nativas legadas.
 - **Alterar:** `src/hooks/useColetaUsoApps.ts`, `src/screens/perfil/DivulgacaoAcessoUsoScreen.tsx`, `src/screens/perfil/RotinaPerfilScreen.tsx`, `src/hooks/useRotina.ts` — manter dupla autorização, acesso existente e edição manual desacoplada.
 - **Alterar:** `src/navigation/RootNavigator.tsx`, `src/navigation/MainTabNavigator.tsx`, `src/navigation/PerfilStack.tsx`, `src/navigation/HojeStack.tsx`, `src/screens/tutorial/TutorialScreen.tsx`, `src/components/tour/tourSteps.ts`, `src/screens/HomeScreen.tsx`, `src/screens/perfil/PerfilScreen.tsx`, `src/screens/MomentoFocoScreen.tsx`, `src/screens/intercept/SessaoFocoScreen.tsx`, `src/screens/intercept/TravadoFlowScreen.tsx`, `src/hooks/useFocusSession.ts` — limpar navegação, efeitos e referências a bloqueio sem perder os fluxos voluntários.
 - **Alterar:** `src/navigation/ProgressoStack.tsx`, `src/screens/progress/ProgressoScreen.tsx`, `src/components/progress/DayDetailSheet.tsx`, `src/components/progress/ReflexaoSemanalSheet.tsx`, `src/hooks/useResumoRedes.ts`, `src/hooks/useDayDetail.ts`, `src/domain/resumoRedes.ts`, `src/services/firestore.ts` — remover superfícies e escritas dependentes, preservar leitura de históricos independentes.
@@ -30,15 +30,15 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
 
 | CT | Fatia | Arquivo do teste | Entra por | Confere | Evidência |
 |---|---|---|---|---|---|
-| CT-01 | 02 | `src/native/androidManifest.test.ts` + roteiro Android da fatia 02 | Gradle mescla os manifests e a pessoa abre a rede durante um foco real de teste | Sem serviço, atividade ou receivers antigos nos manifests. A rede abre normalmente, e `PACKAGE_USAGE_STATS` permanece. | |
-| CT-02 | 02 | `src/navigation/RootNavigator.test.tsx`, `src/screens/tutorial/TutorialScreen.test.tsx`, `src/screens/perfil/PerfilScreen.test.tsx` | Último slide do tutorial, conclusão do onboarding no RootNavigator e navegação para Perfil | Texto final sem promessa de bloqueio, próximo destino correto, Rotina noturna visível e caminhos bloqueantes ausentes. | |
-| CT-03 | 02 | `src/screens/HomeScreen.test.tsx` e `src/screens/MomentoFocoScreen.test.tsx` + roteiro Android da fatia 02 | Ações “Começar” e “Estou travado” numa tarefa de Hoje; iniciar, encerrar e verificar o lembrete geral existente | Um registro da sessão encerrada para o respectivo segmento, tarefa utilizável, ausência de efeito nativo de bloqueio e acesso às notificações e à edição manual. | |
+| CT-01 | 02 | `src/native/androidManifest.test.ts` | Gradle mescla os manifests e a pessoa abre a rede durante um foco real de teste | Sem serviço, atividade ou receivers antigos nos manifests. A rede abre normalmente, e `PACKAGE_USAGE_STATS` permanece. | `src/native/androidManifest.test.ts:39` · sem vermelho: checagem declarativa; Gradle mesclou debug/release e ambos preservam PACKAGE_USAGE_STATS sem os componentes antigos. Ensaio de abertura durante foco adiado. |
+| CT-02 | 02 | `src/navigation/RootNavigator.test.tsx`, `src/screens/tutorial/TutorialScreen.test.tsx`, `src/screens/perfil/PerfilScreen.test.tsx` | Último slide do tutorial, conclusão do onboarding no RootNavigator e navegação para Perfil | Texto final sem promessa de bloqueio, próximo destino correto, Rotina noturna visível e caminhos bloqueantes ausentes. | `src/navigation/RootNavigator.test.tsx:259` · sem vermelho: teste de navegação e texto; Perfil e slide final cobertos nas suítes respectivas. |
+| CT-03 | 02 | `src/screens/HomeScreen.test.tsx`, `src/screens/MomentoFocoScreen.test.tsx` | Ações “Começar” e “Estou travado” numa tarefa de Hoje; iniciar, encerrar e verificar o lembrete geral existente | Um registro da sessão encerrada para o respectivo segmento, tarefa utilizável, ausência de efeito nativo de bloqueio e acesso às notificações e à edição manual. | `src/screens/MomentoFocoScreen.test.tsx:13` · sem vermelho: fluxo e persistência existentes, com regressão de foco voluntário e tarefa preservada; ensaio do lembrete em Android adiado. |
 | CT-04 | 03 | `src/screens/progress/ProgressoScreen.test.tsx` e `src/components/progress/ReflexaoSemanalSheet.test.tsx` | Aba Progresso, puxar para atualizar, abrir detalhe e reflexão | Tarefas visíveis, ausência de cartão/dados/desafio antigos, reflexão sem oferta só quando elegível, marcador gravado ao fechar e nenhum avanço automático do desafio antigo. | |
 | CT-05 | 01 | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx`, `src/screens/perfil/RotinaPerfilScreen.test.tsx`, `src/hooks/useConsentimentoAcessoUso.test.ts` | Perfil → Rotina noturna → “Medir tempo nas redes”; escolher “Agora não” ou “Permitir acesso de uso” e retornar dos ajustes | O atalho aparece na tela existente com autorização incompleta. “Agora não” volta à origem. Recusa no Android volta à divulgação com o aviso, e não inicia coleta. Na falha, ajustes não abrem. | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx:76` · sem vermelho: tela e ligação; testes de falha existentes |
 | CT-06 | 01 | `src/hooks/useConsentimentoAcessoUso.test.ts`, `src/hooks/useColetaUsoApps.test.ts` | “Permitir acesso de uso” na divulgação, volta à divulgação e retorno subsequente a Hoje pela navegação do app | Escolha já gravada antes dos ajustes; coleta dos sete dias civis limitados à lista atual com agregados no documento da conta. | `src/hooks/useConsentimentoAcessoUso.test.ts:23` · sem vermelho: teste de contrato existente; filtro de agregação em `src/hooks/useColetaUsoApps.test.ts:104`; integração Android pendente |
 | CT-07 | 01 | `src/hooks/useColetaUsoApps.test.ts` | Montagem de Hoje e eventos de retorno ao app com uso/consentimento simulados na borda de produção | Agregados idempotentes só nos casos autorizados, sem novas leituras ou gravações fora das condições previstas, dados anteriores preservados e erro sem metadados sensíveis. | `src/hooks/useColetaUsoApps.test.ts:118` · vermelho: revogação falhou com segunda verificação ausente; erro sensível também falhou |
 | CT-08 | 01 | `src/hooks/useColetaUsoApps.test.ts` | Autenticação no Firebase de teste, transição de sessão da Home e leitura/escrita dos documentos do titular | Lote e documentos de A não são reutilizados por B. B só inicia sua própria coleta quando elegível. Leitura e escrita de A por B/anônimo recusadas pelas regras. | `src/hooks/useColetaUsoApps.test.ts:62` · vermelho: lote anterior gravou após troca de conta; B com e sem consentimento coberto em `src/hooks/useColetaUsoApps.test.ts:72`. Em 2026-12-16, duas contas sintéticas do emulador Auth (`demo-rootora-001`) foram usadas no emulador Firestore com as regras do repo. Titular leu e gravou o perfil e `dailyLogs` próprios. Outra conta e sessão anônima receberam `permission-denied` nas duas operações em ambos os documentos. Valores do titular preservados. |
-| CT-09 | 02, 03 | `src/navigation/RootNavigator.test.tsx` e `src/screens/progress/ProgressoScreen.test.tsx` + roteiro Android da fatia 02 | Atualizar o APK mantendo dados de teste, abrir pelo toque em aviso remanescente e reiniciar o Android de teste | Sem reativação, rota de bloqueio, novo aviso ou escrita em campos legados. Comparação confirma preservação dos valores da fixture. | |
+| CT-09 | 02, 03 | `src/navigation/RootNavigator.test.tsx`, `src/screens/progress/ProgressoScreen.test.tsx` | Atualizar o APK mantendo dados de teste, abrir pelo toque em aviso remanescente e reiniciar o Android de teste | Sem reativação, rota de bloqueio, novo aviso ou escrita em campos legados. Comparação confirma preservação dos valores da fixture. | `src/navigation/RootNavigator.test.tsx:337` · sem vermelho: regressão de navegação; atualização, reinício e aviso antigo no Android pendentes. |
 
 ## Fatias
 
@@ -52,7 +52,7 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
   4. Usar Firebase de teste com contas sintéticas e as regras atuais. Abrir uma rede da lista e outra fora, voltar ao app e conferir os agregados. Repetir com o acesso desligado e com troca de A para B. No emulador de Firebase, tentar ler e escrever documentos de A com A, B e a sessão anônima, verificando permissões. Rodar os CTs no Jest e repetir a prova de integração em Android real após a remoção da fatia 02.
 - **Pronto quando:** CTs da fatia, isolamento por conta e `bash scripts/harness/check.sh` verdes.
 
-### [ ] Fatia 02 · mobile — Remover serviço, caminhos antigos e efeitos no foco
+### [x] Fatia 02 · mobile — Remover serviço, caminhos antigos e efeitos no foco
 
 - **Entrega:** CA-01, CA-02, CA-03, CA-08. **Testes:** CT-01, CT-02, CT-03, CT-09.
 - **Tarefas:**
@@ -75,3 +75,55 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
 ## Decisões tomadas na implementação
 
 - Decisão do responsável em 2026-12-16: concluir a implementação sem aguardar aparelho físico. Registrar os ensaios físicos como pendentes e indicar na matriz quais efeitos foram comprovados automaticamente.
+
+### Cobertura retirada na fatia 02
+
+- teste removido: AvisoDesligamentoMaquinaTest.kt — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: AvisoDesligamentoPrefsTest.kt — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: AvisoSessaoTest.kt — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: BloqueioPrefsTest.kt — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: SaldoBloqueioMaquinaTest.kt — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: SaldoBloqueioPrefsTest.kt — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: AppListItem.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: SecaoConfig.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: SeletorDiasSemana.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: SessoesInfoSheet.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: CooldownBanner.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: InterceptLayout.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useAbrirDestinoDaNotificacao.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useAccessibilityPermission.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useAtivacaoBloqueio.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useBloqueioSaldo.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useConsentimentoAcessibilidade.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useCooldownRestante.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useDailyTasks.test.ts — espelhamento nativo das tarefas retirado; persistência de tarefas segue coberta.
+- teste removido: useFocusSession.test.ts — apenas cenários de espelhamento ou encerramento nativo foram retirados; timer e persistência seguem cobertos.
+- teste removido: useIntercept.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: usePausaNoturna.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: usePerfil.test.ts — espelhamento das notificações para o serviço antigo retirado; preferências e notificações preservadas.
+- teste removido: useRegrasBloqueio.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useRotina.test.ts — espelhamento nativo da rotina retirado; edição manual e persistência seguem cobertas.
+- teste removido: useSincronizarAcessibilidade.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: useSincronizarRegrasBloqueio.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: AccessibilityDetection.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: EventosAcessibilidade.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: androidManifest.test.ts — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: AtivacaoStack.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: RootNavigator.test.tsx — convite de ativação retirado; preservados os destinos de entrada (CT-02/09).
+- teste removido: HomeScreen.test.tsx — banner, sincronização e destino do aviso retirados; foco e coleta mantidos (CT-03).
+- teste removido: AtivacaoConviteScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: EsperaAcessoRapidoScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: EsperaBloqueioScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: InterceptRoot.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: InterceptScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: MomentoFocoInterceptScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: PausaIntencaoScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: RespiracaoEmergenciaScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: TarefasExtrasScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: AvisoAlteracaoPendenteScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: BloqueioAppsScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: DivulgacaoAcessibilidadeScreen.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: PerfilScreen.test.tsx — linha e estados de bloqueio retirados; rotina e notificações seguem testadas (CT-02).
+- teste removido: EsperaAcessoRapidoNoturna.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: PausaIntencaoNoturna.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
+- teste removido: firestore.test.ts — escritas de bloqueio, interceptação e serviço de acessibilidade retiradas; testes de persistência do foco e do acesso de uso preservados.

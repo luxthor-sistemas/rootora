@@ -4,14 +4,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!--
-      HU-03: reagenda os lembretes de "bloqueio de apps desligado" depois de
-      reiniciar o aparelho (o AlarmManager perde os alarmes no reboot).
-      Permissão normal, concedida na instalação. Os alarmes são inexatos, então
-      SCHEDULE_EXACT_ALARM não é usada.
-    -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <!--
       HU-02: leitura do tempo de uso das redes sociais da lista curada via
       UsageStatsManager. Permissão especial ("Acesso de uso"): o usuário
       concede nas configurações do sistema, depois da divulgação do app.
@@ -41,8 +33,7 @@
 
     <!--
       Visibilidade de pacotes (Android 11+): só as redes sociais da lista
-      curada (domain/redesSociais.ts, HU-01) — é o que a tela de bloqueio
-      lista e o que o Service intercepta. Deliberadamente SEM
+      curada (domain/redesSociais.ts). Deliberadamente SEM
       QUERY_ALL_PACKAGES (rejeitada/revisão manual da Play Store) e sem a
       consulta MAIN/LAUNCHER, que enxergava todos os apps. Mudou a lista?
       Mude aqui junto (há teste que confere).
@@ -95,54 +86,5 @@
         </intent-filter>
       </activity>
 
-      <!--
-        InterceptActivity (Etapa 4 da spec 09-ponte-fuga-tarefa) — root
-        separado ('Intercept'), iniciada só internamente pelo
-        RootoraAccessibilityService (exported="false"). Sem singleTask: cada
-        detecção abre uma instância nova, com o estado (inclusive sessão
-        ativa) vindo pronto via Intent extras — ver InterceptActivity.kt.
-        excludeFromRecents evita poluir a lista de apps recentes com uma
-        tela que existe só pelo tempo de uma decisão.
-      -->
-      <activity
-        android:name=".InterceptActivity"
-        android:label="@string/app_name"
-        android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
-        android:windowSoftInputMode="adjustResize"
-        android:excludeFromRecents="true"
-        android:exported="false" />
-
-      <service
-        android:name=".RootoraAccessibilityService"
-        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-        android:exported="false">
-        <intent-filter>
-          <action android:name="android.accessibilityservice.AccessibilityService" />
-        </intent-filter>
-        <meta-data
-          android:name="android.accessibilityservice"
-          android:resource="@xml/accessibility_service_config" />
-      </service>
-
-      <!--
-        HU-03: lembrete de bloqueio desligado. Disparado só pelo AlarmManager
-        do próprio app (PendingIntent explícito), por isso exported="false".
-        O texto vem de AvisoDesligamentoMaquina (RN-04).
-      -->
-      <receiver
-        android:name=".AvisoDesligamentoReceiver"
-        android:exported="false" />
-
-      <!--
-        HU-03: reagenda os lembretes no boot. BOOT_COMPLETED é broadcast
-        protegido do sistema: chega mesmo com exported="false".
-      -->
-      <receiver
-        android:name=".AvisoDesligamentoBootReceiver"
-        android:exported="false">
-        <intent-filter>
-          <action android:name="android.intent.action.BOOT_COMPLETED" />
-        </intent-filter>
-      </receiver>
     </application>
 </manifest>

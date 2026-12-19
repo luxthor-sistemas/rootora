@@ -11,7 +11,7 @@ interface UseAcessoUsoResultado {
 /**
  * Status real do acesso de uso (HU-02). A concessão é manual nas
  * configurações do Android, então reavalia quando o app volta ao primeiro
- * plano, como useAccessibilityPermission.
+ * plano.
  */
 export function useAcessoUso(): UseAcessoUsoResultado {
   const [concedido, setConcedido] = useState(false);

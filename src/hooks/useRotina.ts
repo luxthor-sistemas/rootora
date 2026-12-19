@@ -12,7 +12,6 @@ import {
   recalcularRotinaAutomatica,
   salvarAlternativaNoturna,
 } from '../services/firestore';
-import { salvarRotina } from '../native/AccessibilityDetection';
 import {
   logAlternativaNoturnaRespondida,
   logRotinaConfirmada,
@@ -62,12 +61,6 @@ function paraDiaRotina(log: DailyLog): DiaRotina {
 }
 
 /** Espelha no nativo só quando há `confirmadoEm` (HU-10, RN16). */
-function espelharSeConfirmada(rotina: Rotina | null): void {
-  if (rotina?.confirmadoEm) {
-    salvarRotina(rotina);
-  }
-}
-
 /**
  * Rotina noturna (HU-06): lê users/{uid}.rotina e os últimos dailyLogs,
  * estima dormir/acordar (RN-03) e expõe quando mostrar a confirmação
@@ -183,7 +176,6 @@ export function useRotina(uid: string): UseRotinaResultado {
           modoManual: ajustado,
         };
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
         logRotinaConfirmada(ajustado);
         setPerguntarAlternativa(true);
       }
@@ -200,7 +192,6 @@ export function useRotina(uid: string): UseRotinaResultado {
         const atual = rotinaRef.current;
         const novaRotina = atual ? { ...atual, alternativaNoturna: texto } : atual;
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
         logAlternativaNoturnaRespondida('salvou');
         setPerguntarAlternativa(false);
       }
@@ -222,7 +213,6 @@ export function useRotina(uid: string): UseRotinaResultado {
         const atual = rotinaRef.current;
         const novaRotina = atual ? { ...atual, ...campos, modoManual: true } : atual;
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
       }
     },
     [uid, executar],
@@ -236,7 +226,6 @@ export function useRotina(uid: string): UseRotinaResultado {
       const atual = rotinaRef.current;
       const novaRotina = atual ? { ...atual, modoManual: false } : atual;
       setRotina(novaRotina);
-      espelharSeConfirmada(novaRotina);
       await salvarItem(STORAGE_KEYS.rotinaRecalculoPendente, true);
       setRecalculoPendente(true);
       logRotinaRecalculoPedido();
@@ -272,7 +261,6 @@ export function useRotina(uid: string): UseRotinaResultado {
       if (gravou && !cancelado) {
         const novaRotina = { ...rotinaRef.current!, ...estimativa };
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
         await salvarItem(STORAGE_KEYS.rotinaRecalculoPendente, false);
         setRecalculoPendente(false);
       }

@@ -43,7 +43,6 @@ export function MomentoFocoScreen({
             tarefaId={tarefa.id}
             origem="home"
             estadoTravado={null}
-            bloquearAppsSelecionados
             pararAoVoltar={pararAoVoltar}
             onMarcarTarefaComoFeita={onMarcarTarefaComoFeita}
             onFechar={onFechar}
@@ -67,7 +66,7 @@ export function MomentoFocoScreen({
               ))}
             </View>
             <Text style={styles.ajuda}>
-              Durante a contagem, os apps escolhidos em Bloqueio de apps ficam pausados se o bloqueio estiver ativo. Você pode parar quando quiser.
+              Você pode parar quando quiser.
             </Text>
             <PrimaryButton titulo="Iniciar momento de foco" onPress={() => setIniciado(true)} />
             <SecondaryButton titulo="Estou travado" onPress={onEstouTravado} />

@@ -20,13 +20,6 @@ interface SessaoFocoScreenProps {
   onMarcarTarefaComoFeita: () => void;
   /** Fecha o fluxo inteiro e volta pra Home/pro app de origem. */
   onFechar: () => void;
-  /**
-   * Package name do app de origem — repassado pro useFocusSession pra
-   * espelhar "sessão ativa" em SharedPreferences (Etapa 4). Ausente quando
-   * origem !== 'interceptacao'.
-   */
-  packageName?: string;
-  bloquearAppsSelecionados?: boolean;
   pararAoVoltar?: boolean;
 }
 
@@ -40,10 +33,7 @@ function formatarMMSS(segundos: number): string {
  * Timer + FimSessao (seção 5 da spec 09-ponte-fuga-tarefa). Textos exatos:
  * durante a contagem, "Só [N] minutos. Pode parar depois."; ao terminar,
  * "[N] minutos feitos. O começo era a parte difícil." — N sempre em
- * minutos, arredondado (as durações usadas aqui são sempre múltiplos de
- * minuto inteiro). Reaparecer com o timer em andamento ao sair pra um app
- * bloqueado (Etapa 3/4, depende do SharedPreferences do nativo) não existe
- * ainda — aqui o timer só vive enquanto este componente está montado.
+ * minutos, arredondado.
  */
 export function SessaoFocoScreen({
   uid,
@@ -53,8 +43,6 @@ export function SessaoFocoScreen({
   estadoTravado,
   onMarcarTarefaComoFeita,
   onFechar,
-  packageName,
-  bloquearAppsSelecionados = false,
   pararAoVoltar = false,
 }: SessaoFocoScreenProps) {
   const {
@@ -65,13 +53,9 @@ export function SessaoFocoScreen({
     continuarMais10Minutos,
     marcarTarefaComoFeita,
     pararAqui,
-    bloqueioAtivo,
-    encerradoExternamente,
   } = useFocusSession({
     uid,
     duracaoInicialSeg,
-    packageName,
-    bloquearAppsSelecionados,
     tarefaId,
     origem,
     estadoTravado,
@@ -81,12 +65,12 @@ export function SessaoFocoScreen({
   const encerramentoTratadoRef = useRef(false);
 
   useEffect(() => {
-    if ((encerradoExternamente || pararAoVoltar) && !encerramentoTratadoRef.current) {
+    if (pararAoVoltar && !encerramentoTratadoRef.current) {
       encerramentoTratadoRef.current = true;
       pararAqui();
       onFechar();
     }
-  }, [encerradoExternamente, pararAoVoltar, pararAqui, onFechar]);
+  }, [pararAoVoltar, pararAqui, onFechar]);
 
   const minutos = Math.round(duracaoPlanejadaSeg / 60);
 
@@ -109,13 +93,6 @@ export function SessaoFocoScreen({
           <Text style={styles.textoContando}>
             Só {minutos} minutos. Pode parar depois.
           </Text>
-          {bloquearAppsSelecionados && bloqueioAtivo !== null && (
-            <Text style={styles.textoContando}>
-              {bloqueioAtivo
-                ? 'Apps selecionados pausados durante este momento.'
-                : 'O cronômetro está ativo. O bloqueio de apps não está disponível agora.'}
-            </Text>
-          )}
           <SecondaryButton titulo="Parar aqui" onPress={handlePararAqui} />
         </View>
       )}

@@ -103,8 +103,7 @@ export function MainTabNavigator({
         screenOptions={{
           headerShown: false,
           // Sair de uma aba descarta as telas empurradas nela — voltar à aba
-          // sempre cai na raiz, nunca numa tela de meio de fluxo (ex.:
-          // Bloqueio de apps) sem contexto de como se chegou lá.
+          // sempre retorna à raiz do fluxo.
           popToTopOnBlur: true,
           // Cobre é a única cor de destaque por tela (mesma regra do botão
           // primário e do ponto de crescimento do RootProgressIcon) — Musgo
