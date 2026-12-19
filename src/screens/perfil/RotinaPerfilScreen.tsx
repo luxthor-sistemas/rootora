@@ -59,6 +59,7 @@ export function RotinaPerfilScreen({
   const {
     carregando,
     rotina,
+    consentimentoAcessoUso,
     diasComDados,
     confirmar,
     salvarAlternativa,
@@ -152,7 +153,7 @@ export function RotinaPerfilScreen({
             {resumoRotina(rotina, diasComDados, acessoUsoConcedido, 'longa')}
           </Text>
         )}
-        {!confirmada && !acessoUsoConcedido && (
+        {(!consentimentoAcessoUso || !acessoUsoConcedido) && (
           <Pressable
             accessibilityRole="button"
             onPress={aoAbrirMedirTempo}

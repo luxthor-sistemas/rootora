@@ -1,15 +1,15 @@
 # Plano — 001 Remoção do bloqueio de apps
 
 - **Spec:** [spec.md](./spec.md) · **Branch:** `feat/001-remocao-bloqueio` · **Trilha:** crítica
-- **Status:** planejado
+- **Status:** em implementação
 - **Base de leitura:** `main` no commit `9bb31eada6172a7d1d4ca3482441ea49fcc0506a`. O código Android/JS analisado coincide com `release/rootora-2.0` no commit `55a7046ac48e3a3c5bbc5d40aec4645d12df8583`. Conferir a base de integração ao iniciar.
 
 ## Painel (atualize a cada parada)
 
-- **Feito:** nenhuma fatia.
-- **Falta:** 01 manutenção da medição, 02 retirada do bloqueio, 03 limpeza do Progresso.
-- **Bloqueios / decisões pendentes:** a conclusão da fatia 02 exige APK de teste e Android físico.
-- **Próximo passo exato:** iniciar a feature publicada e implementar a fatia 01.
+- **Feito:** código e testes automatizados da fatia 01; isolamento verificado nos emuladores Firebase Auth e Firestore; APK debug ARM64 gerado em `android/app/build/outputs/apk/debug/app-debug.apk`.
+- **Falta:** 02 retirada do bloqueio e 03 limpeza do Progresso.
+- **Bloqueios / decisões pendentes:** ensaios em aparelho físico adiados pelo responsável; coleta ponta a ponta ainda pendente.
+- **Próximo passo exato:** implementar a fatia 02 e conferir os manifestos mesclados.
 
 ## Impacto
 
@@ -34,15 +34,15 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
 | CT-02 | 02 | `src/navigation/RootNavigator.test.tsx`, `src/screens/tutorial/TutorialScreen.test.tsx`, `src/screens/perfil/PerfilScreen.test.tsx` | Último slide do tutorial, conclusão do onboarding no RootNavigator e navegação para Perfil | Texto final sem promessa de bloqueio, próximo destino correto, Rotina noturna visível e caminhos bloqueantes ausentes. | |
 | CT-03 | 02 | `src/screens/HomeScreen.test.tsx` e `src/screens/MomentoFocoScreen.test.tsx` + roteiro Android da fatia 02 | Ações “Começar” e “Estou travado” numa tarefa de Hoje; iniciar, encerrar e verificar o lembrete geral existente | Um registro da sessão encerrada para o respectivo segmento, tarefa utilizável, ausência de efeito nativo de bloqueio e acesso às notificações e à edição manual. | |
 | CT-04 | 03 | `src/screens/progress/ProgressoScreen.test.tsx` e `src/components/progress/ReflexaoSemanalSheet.test.tsx` | Aba Progresso, puxar para atualizar, abrir detalhe e reflexão | Tarefas visíveis, ausência de cartão/dados/desafio antigos, reflexão sem oferta só quando elegível, marcador gravado ao fechar e nenhum avanço automático do desafio antigo. | |
-| CT-05 | 01 | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx` | Perfil → Rotina noturna → “Medir tempo nas redes”; escolher “Agora não” ou “Permitir acesso de uso” e retornar dos ajustes | O atalho aparece na tela existente com autorização incompleta. “Agora não” volta à origem. Recusa no Android volta à divulgação com o aviso, e não inicia coleta. Na falha, ajustes não abrem. | |
-| CT-06 | 01 | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx`, `src/hooks/useColetaUsoApps.test.ts` e roteiro Android das fatias 01–02 | “Permitir acesso de uso” na divulgação, volta à divulgação e retorno subsequente a Hoje pela navegação do app | Escolha já gravada antes dos ajustes; coleta dos sete dias civis limitados à lista atual com agregados no documento da conta. | |
-| CT-07 | 01 | `src/hooks/useColetaUsoApps.test.ts` | Montagem de Hoje e eventos de retorno ao app com uso/consentimento simulados na borda de produção | Agregados idempotentes só nos casos autorizados, sem novas leituras ou gravações fora das condições previstas, dados anteriores preservados e erro sem metadados sensíveis. | |
-| CT-08 | 01 | `src/hooks/useColetaUsoApps.test.ts` + roteiro Firebase local da fatia 01 | Autenticação no Firebase de teste, transição de sessão da Home e leitura/escrita dos documentos do titular | Lote e documentos de A não são reutilizados por B. B só inicia sua própria coleta quando elegível. Leitura e escrita de A por B/anônimo recusadas pelas regras. | |
+| CT-05 | 01 | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx`, `src/screens/perfil/RotinaPerfilScreen.test.tsx`, `src/hooks/useConsentimentoAcessoUso.test.ts` | Perfil → Rotina noturna → “Medir tempo nas redes”; escolher “Agora não” ou “Permitir acesso de uso” e retornar dos ajustes | O atalho aparece na tela existente com autorização incompleta. “Agora não” volta à origem. Recusa no Android volta à divulgação com o aviso, e não inicia coleta. Na falha, ajustes não abrem. | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx:76` · sem vermelho: tela e ligação; testes de falha existentes |
+| CT-06 | 01 | `src/hooks/useConsentimentoAcessoUso.test.ts`, `src/hooks/useColetaUsoApps.test.ts` | “Permitir acesso de uso” na divulgação, volta à divulgação e retorno subsequente a Hoje pela navegação do app | Escolha já gravada antes dos ajustes; coleta dos sete dias civis limitados à lista atual com agregados no documento da conta. | `src/hooks/useConsentimentoAcessoUso.test.ts:23` · sem vermelho: teste de contrato existente; filtro de agregação em `src/hooks/useColetaUsoApps.test.ts:104`; integração Android pendente |
+| CT-07 | 01 | `src/hooks/useColetaUsoApps.test.ts` | Montagem de Hoje e eventos de retorno ao app com uso/consentimento simulados na borda de produção | Agregados idempotentes só nos casos autorizados, sem novas leituras ou gravações fora das condições previstas, dados anteriores preservados e erro sem metadados sensíveis. | `src/hooks/useColetaUsoApps.test.ts:118` · vermelho: revogação falhou com segunda verificação ausente; erro sensível também falhou |
+| CT-08 | 01 | `src/hooks/useColetaUsoApps.test.ts` | Autenticação no Firebase de teste, transição de sessão da Home e leitura/escrita dos documentos do titular | Lote e documentos de A não são reutilizados por B. B só inicia sua própria coleta quando elegível. Leitura e escrita de A por B/anônimo recusadas pelas regras. | `src/hooks/useColetaUsoApps.test.ts:62` · vermelho: lote anterior gravou após troca de conta; B com e sem consentimento coberto em `src/hooks/useColetaUsoApps.test.ts:72`. Em 2026-12-16, duas contas sintéticas do emulador Auth (`demo-rootora-001`) foram usadas no emulador Firestore com as regras do repo. Titular leu e gravou o perfil e `dailyLogs` próprios. Outra conta e sessão anônima receberam `permission-denied` nas duas operações em ambos os documentos. Valores do titular preservados. |
 | CT-09 | 02, 03 | `src/navigation/RootNavigator.test.tsx` e `src/screens/progress/ProgressoScreen.test.tsx` + roteiro Android da fatia 02 | Atualizar o APK mantendo dados de teste, abrir pelo toque em aviso remanescente e reiniciar o Android de teste | Sem reativação, rota de bloqueio, novo aviso ou escrita em campos legados. Comparação confirma preservação dos valores da fixture. | |
 
 ## Fatias
 
-### [ ] Fatia 01 · mobile — Isolar e comprovar a medição existente
+### [x] Fatia 01 · mobile — Isolar e comprovar a medição existente
 
 - **Entrega:** CA-05, CA-06, CA-07; parte de CA-01. **Testes:** CT-05, CT-06, CT-07, CT-08.
 - **Tarefas:**
@@ -74,4 +74,4 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
 
 ## Decisões tomadas na implementação
 
-Nenhuma.
+- Decisão do responsável em 2026-12-16: concluir a implementação sem aguardar aparelho físico. Registrar os ensaios físicos como pendentes e indicar na matriz quais efeitos foram comprovados automaticamente.

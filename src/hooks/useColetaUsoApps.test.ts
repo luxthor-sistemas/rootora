@@ -4,11 +4,13 @@ import { useColetaUsoApps } from './useColetaUsoApps';
 import { hojeISOLocal, paraISOLocal } from '../domain/data';
 
 jest.mock('../services/firestore');
+jest.mock('../services/auth');
 jest.mock('../native/UsoApps');
 jest.mock('../services/crashlytics');
 
 const { buscarUsuario, gravarUsoAppsNoDia } = require('../services/firestore');
 const { temAcessoUso, lerEventosUso } = require('../native/UsoApps');
+const { getCurrentUser } = require('../services/auth');
 const { registrarErro } = require('../services/crashlytics');
 
 const INSTAGRAM = 'com.instagram.android';
@@ -49,11 +51,83 @@ function capturarAppState() {
 describe('useColetaUsoApps', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    getCurrentUser.mockReturnValue({ uid: 'uid-1' });
     capturarAppState();
     gravarUsoAppsNoDia.mockResolvedValue(undefined);
     buscarUsuario.mockResolvedValue({ consentimentoAcessoUso: '2026-10-01' });
     temAcessoUso.mockResolvedValue(true);
     lerEventosUso.mockResolvedValue(eventosDeHoje());
+  });
+
+  it('CT-08: troca de conta durante leitura impede gravação do lote anterior', async () => {
+    lerEventosUso.mockImplementation(async () => {
+      getCurrentUser.mockReturnValue({ uid: 'uid-2' });
+      return eventosDeHoje();
+    });
+    await renderHook(() => useColetaUsoApps('uid-1'));
+    await waitFor(() => expect(lerEventosUso).toHaveBeenCalled());
+    expect(gravarUsoAppsNoDia).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('CT-08: B inicia lote independente apenas com consentimento %s', async consentiu => {
+    let liberarA: (eventos: ReturnType<typeof eventosDeHoje>) => void = () => {};
+    lerEventosUso.mockReturnValueOnce(new Promise(resolve => { liberarA = resolve; }));
+    buscarUsuario.mockImplementation(async (uid: string) => ({
+      consentimentoAcessoUso: uid === 'uid-1' || consentiu ? '2026-10-01' : null,
+    }));
+    const { rerender } = await renderHook<void, { uid: string }>(({ uid }) => useColetaUsoApps(uid), {
+      initialProps: { uid: 'uid-1' },
+    });
+    await waitFor(() => expect(lerEventosUso).toHaveBeenCalledTimes(1));
+    getCurrentUser.mockReturnValue({ uid: 'uid-2' });
+    await rerender({ uid: 'uid-2' });
+    await waitFor(() => expect(buscarUsuario).toHaveBeenCalledWith('uid-2'));
+    await act(async () => { liberarA(eventosDeHoje()); });
+    if (consentiu) {
+      await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalledTimes(1));
+      expect(gravarUsoAppsNoDia.mock.calls[0][0]).toBe('uid-2');
+      expect(lerEventosUso).toHaveBeenCalledTimes(2);
+    } else {
+      expect(lerEventosUso).toHaveBeenCalledTimes(1);
+      expect(gravarUsoAppsNoDia).not.toHaveBeenCalled();
+    }
+  });
+
+  it('CT-07: revogação do consentimento durante a leitura impede gravação', async () => {
+    buscarUsuario.mockResolvedValueOnce({ consentimentoAcessoUso: '2026-10-01' })
+      .mockResolvedValue({ consentimentoAcessoUso: null });
+    await renderHook(() => useColetaUsoApps('uid-1'));
+    await waitFor(() => expect(buscarUsuario).toHaveBeenCalledTimes(2));
+    expect(gravarUsoAppsNoDia).not.toHaveBeenCalled();
+  });
+
+  it('CT-06: agrega apenas pacote da lista na janela autorizada', async () => {
+    const eventos = eventosDeHoje();
+    lerEventosUso.mockResolvedValue([
+      ...eventos,
+      { ...eventos[0], pacote: 'org.exemplo.fora', ts: eventos[1].ts + 1 },
+      { ...eventos[1], pacote: 'org.exemplo.fora', ts: eventos[1].ts + 1000 },
+    ]);
+    await renderHook(() => useColetaUsoApps('uid-1'));
+    await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalledTimes(1));
+    expect(gravarUsoAppsNoDia.mock.calls[0][2]).toEqual({
+      [INSTAGRAM]: { segundos: 1200, aberturas: 1 },
+    });
+  });
+
+  it('CT-07: revogação antes da gravação impede novas escritas', async () => {
+    temAcessoUso.mockResolvedValueOnce(true).mockResolvedValue(false);
+    await renderHook(() => useColetaUsoApps('uid-1'));
+    await waitFor(() => expect(lerEventosUso).toHaveBeenCalled());
+    await waitFor(() => expect(temAcessoUso).toHaveBeenCalledTimes(2));
+    expect(gravarUsoAppsNoDia).not.toHaveBeenCalled();
+  });
+
+  it('CT-07: erro não divulga metadados recebidos', async () => {
+    lerEventosUso.mockRejectedValue(new Error('evento sensível'));
+    await renderHook(() => useColetaUsoApps('uid-1'));
+    await waitFor(() => expect(registrarErro).toHaveBeenCalled());
+    expect(String(registrarErro.mock.calls[0][0])).not.toContain('evento sensível');
   });
 
   it('CA-01: com acesso e consentimento a coleta grava usoApps do Instagram de hoje', async () => {
@@ -79,7 +153,7 @@ describe('useColetaUsoApps', () => {
     );
   });
 
-  it('CA-01: lê a janela dos últimos 7 dias (hoje e os 6 anteriores)', async () => {
+  it('CT-06: lê a janela dos últimos 7 dias (hoje e os 6 anteriores)', async () => {
     await renderHook(() => useColetaUsoApps('uid-1'));
 
     await waitFor(() => expect(lerEventosUso).toHaveBeenCalled());
@@ -90,7 +164,7 @@ describe('useColetaUsoApps', () => {
     expect(fimMs).toBeGreaterThanOrEqual(hoje.getTime() - 5000);
   });
 
-  it('CA-03: coletar de novo sem uso novo grava os mesmos valores', async () => {
+  it('CT-07: coletar de novo sem uso novo grava os mesmos valores', async () => {
     await renderHook(() => useColetaUsoApps('uid-1'));
     await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalledTimes(1));
     await renderHook(() => useColetaUsoApps('uid-1'));
@@ -99,7 +173,7 @@ describe('useColetaUsoApps', () => {
     expect(gravarUsoAppsNoDia.mock.calls[1]).toEqual(gravarUsoAppsNoDia.mock.calls[0]);
   });
 
-  it('CA-06: sem acesso de uso concedido a coleta não grava nada', async () => {
+  it('CT-07: sem acesso de uso concedido a coleta não grava nada', async () => {
     temAcessoUso.mockResolvedValue(false);
 
     await renderHook(() => useColetaUsoApps('uid-1'));
@@ -109,7 +183,7 @@ describe('useColetaUsoApps', () => {
     expect(gravarUsoAppsNoDia).not.toHaveBeenCalled();
   });
 
-  it('CA-06: sem consentimentoAcessoUso a coleta não grava nada', async () => {
+  it('CT-07: sem consentimentoAcessoUso a coleta não grava nada', async () => {
     buscarUsuario.mockResolvedValue({ consentimentoAcessoUso: undefined });
 
     await renderHook(() => useColetaUsoApps('uid-1'));
@@ -198,10 +272,10 @@ describe('useColetaUsoApps', () => {
       handler()('background');
     });
 
-    expect(buscarUsuario).toHaveBeenCalledTimes(1);
+    expect(buscarUsuario).toHaveBeenCalledTimes(2);
   });
 
-  it('CA-06: evento active durante uma coleta em andamento não inicia outra', async () => {
+  it('CT-07: evento active durante uma coleta em andamento não inicia outra', async () => {
     let liberar: (v: unknown[]) => void = () => {};
     lerEventosUso.mockReturnValue(new Promise(r => (liberar = r)));
     const { handler } = capturarAppState();
@@ -214,7 +288,7 @@ describe('useColetaUsoApps', () => {
     liberar(eventosDeHoje());
 
     await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalledTimes(1));
-    expect(buscarUsuario).toHaveBeenCalledTimes(1);
+    expect(buscarUsuario).toHaveBeenCalledTimes(2);
   });
 
   it('CA-06: ao desmontar remove o listener de AppState', async () => {

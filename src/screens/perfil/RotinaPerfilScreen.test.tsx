@@ -48,6 +48,7 @@ function simularHook(
     return {
       carregando: false,
       rotina,
+      consentimentoAcessoUso: true,
       estimativa: null,
       diasComDados: 0,
       mostrarConfirmacao: false,
@@ -212,6 +213,20 @@ describe('HU-10 · RotinaPerfilScreen', () => {
         'Ler um livro',
       );
     });
+  });
+
+  it('CT-05: rotina confirmada sem consentimento mantém acesso à medição', async () => {
+    simularHook(ROTINA, novasAcoes(), { consentimentoAcessoUso: false });
+    const { aoAbrirMedirTempo } = await montar();
+    await fireEvent.press(screen.getByText('Medir tempo nas redes'));
+    expect(aoAbrirMedirTempo).toHaveBeenCalledTimes(1);
+  });
+
+  it('CT-05: rotina confirmada sem permissão mantém acesso à medição', async () => {
+    useAcessoUso.mockReturnValue({ concedido: false, carregando: false });
+    simularHook(ROTINA, novasAcoes());
+    await montar();
+    expect(screen.getByText('Medir tempo nas redes')).toBeTruthy();
   });
 
   describe('RN14: rotina ainda não confirmada', () => {

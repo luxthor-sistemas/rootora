@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { dataDeAmanhaLocal, hojeISOLocal, paraISOLocal } from '../domain/data';
 import { DiaRotina, estimarRotina } from '../domain/rotina';
 import { DailyLog, Rotina } from '../domain/types';
@@ -34,6 +35,7 @@ type Horarios = { dormirEstimado: string; acordarEstimado: string };
 interface UseRotinaResultado {
   carregando: boolean;
   rotina: Rotina | null;
+  consentimentoAcessoUso: boolean;
   estimativa: Horarios | null;
   /** Dias (dos últimos DIAS_LIDOS) com os dois horários coletados — usado por resumoRotina (RN11). */
   diasComDados: number;
@@ -78,6 +80,7 @@ export function useRotina(uid: string): UseRotinaResultado {
   const { showToast } = useToast();
   const [carregando, setCarregando] = useState(true);
   const [rotina, setRotina] = useState<Rotina | null>(null);
+  const [consentimentoAcessoUso, setConsentimentoAcessoUso] = useState(false);
   const [dias, setDias] = useState<DiaRotina[]>([]);
   const [perguntarAlternativa, setPerguntarAlternativa] = useState(false);
   const [adiadaAte, setAdiadaAte] = useState<string | null>(null);
@@ -103,6 +106,7 @@ export function useRotina(uid: string): UseRotinaResultado {
       ]);
       if (!cancelado) {
         setRotina(usuario?.rotina ?? null);
+        setConsentimentoAcessoUso(Boolean(usuario?.consentimentoAcessoUso));
         setDias(logs.map(paraDiaRotina));
         setAdiadaAte(adiada);
         setRecalculoPendente(Boolean(pendente));
@@ -115,6 +119,20 @@ export function useRotina(uid: string): UseRotinaResultado {
     return () => {
       cancelado = true;
     };
+  }, [uid]);
+
+  useEffect(() => {
+    let ativo = true;
+    const subscription = AppState.addEventListener('change', estado => {
+      if (estado === 'active') {
+        buscarUsuario(uid).then(usuario => {
+          if (ativo) { setConsentimentoAcessoUso(Boolean(usuario?.consentimentoAcessoUso)); }
+        }).catch(() => {
+          if (ativo) { setConsentimentoAcessoUso(false); }
+        });
+      }
+    });
+    return () => { ativo = false; subscription.remove(); };
   }, [uid]);
 
   const estimativa = useMemo(
@@ -276,6 +294,7 @@ export function useRotina(uid: string): UseRotinaResultado {
   return {
     carregando,
     rotina,
+    consentimentoAcessoUso,
     estimativa,
     diasComDados,
     mostrarConfirmacao,

@@ -10,7 +10,6 @@ class RootoraAccessibilityPackage : ReactPackage {
     reactContext: ReactApplicationContext,
   ): List<NativeModule> = listOf(
     RootoraAccessibilityModule(reactContext),
-    RootoraUsoAppsModule(reactContext),
   )
 
   override fun createViewManagers(

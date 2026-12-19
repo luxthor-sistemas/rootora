@@ -12,7 +12,7 @@ const {
 const { useAcessoUso } = require('../../hooks/useAcessoUso');
 
 const AVISO =
-  'Acesso de uso desligado. O bloqueio continua funcionando, só sem medir o tempo.';
+  'O acesso de uso está desligado. Você pode continuar usando o Rootora.';
 
 describe('DivulgacaoAcessoUsoScreen', () => {
   let ouvinte: ((estado: string) => void) | undefined;
@@ -61,7 +61,7 @@ describe('DivulgacaoAcessoUsoScreen', () => {
     expect(onVoltar).not.toHaveBeenCalled();
   });
 
-  it('CA-05: "Agora não" só volta, sem gravar nada', async () => {
+  it('CT-05: "Agora não" só volta, sem gravar nada', async () => {
     const permitir = jest.fn().mockResolvedValue(true);
     useConsentimentoAcessoUso.mockReturnValue({ permitir });
     const onVoltar = jest.fn();
@@ -73,7 +73,7 @@ describe('DivulgacaoAcessoUsoScreen', () => {
     expect(permitir).not.toHaveBeenCalled();
   });
 
-  it('CA-07: ao voltar das configurações sem conceder, mostra o aviso e mantém o botão', async () => {
+  it('CT-05: ao voltar das configurações sem conceder, mostra o aviso e mantém o botão', async () => {
     useConsentimentoAcessoUso.mockReturnValue({
       permitir: jest.fn().mockResolvedValue(true),
     });

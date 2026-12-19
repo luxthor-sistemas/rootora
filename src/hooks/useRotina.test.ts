@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useRotina } from './useRotina';
 import { dataDeAmanhaLocal, hojeISOLocal } from '../domain/data';
@@ -58,6 +59,7 @@ const ESTIMATIVA = { dormirEstimado: '23:00', acordarEstimado: '07:00' };
 describe('useRotina', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() });
     useToast.mockReturnValue({ showToast });
     buscarUsuario.mockResolvedValue({});
     confirmarRotina.mockResolvedValue(undefined);

@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { agregarUsoPorDia, horariosUsoPorDia } from '../domain/usoApps';
 import { buscarUsuario, gravarUsoAppsNoDia } from '../services/firestore';
 import { lerEventosUso, temAcessoUso } from '../native/UsoApps';
+import { getCurrentUser } from '../services/auth';
 import { registrarErro } from '../services/crashlytics';
 
 // Hoje e os 6 dias anteriores.
@@ -18,24 +19,33 @@ const DIAS_RETROATIVOS = 6;
  *
  * Silencioso de propósito (RN-06): sem consentimentoAcessoUso gravado ou sem
  * o acesso de uso concedido no sistema, não lê nem grava nada, e uma falha
- * só vai para o Crashlytics — nunca atrapalha a Home nem o bloqueio de apps.
+ * gera um erro genérico no Crashlytics sem interromper a Home.
  */
 export function useColetaUsoApps(uid: string): void {
   useEffect(() => {
     let cancelado = false;
     let emAndamento = false;
 
+    const sessaoAtiva = () => !cancelado && getCurrentUser()?.uid === uid;
+
+    async function podeColetar(): Promise<boolean> {
+      if (!sessaoAtiva()) {
+        return false;
+      }
+      const usuario = await buscarUsuario(uid);
+      if (!sessaoAtiva() || !usuario?.consentimentoAcessoUso) {
+        return false;
+      }
+      return (await temAcessoUso()) && sessaoAtiva();
+    }
+
     async function coletar() {
-      if (emAndamento) {
+      if (emAndamento || !sessaoAtiva()) {
         return;
       }
       emAndamento = true;
       try {
-        const usuario = await buscarUsuario(uid);
-        if (cancelado || !usuario?.consentimentoAcessoUso) {
-          return;
-        }
-        if (!(await temAcessoUso()) || cancelado) {
+        if (!(await podeColetar()) || !sessaoAtiva()) {
           return;
         }
 
@@ -48,20 +58,20 @@ export function useColetaUsoApps(uid: string): void {
         const fimMs = agora.getTime();
 
         const eventos = await lerEventosUso(inicioMs, fimMs);
-        if (cancelado) {
+        if (!sessaoAtiva()) {
           return;
         }
 
         const porDia = agregarUsoPorDia(eventos, inicioMs, fimMs);
         const horarios = horariosUsoPorDia(eventos, inicioMs, fimMs);
         for (const [dia, uso] of Object.entries(porDia)) {
-          if (cancelado) {
+          if (!(await podeColetar()) || !sessaoAtiva()) {
             return;
           }
           await gravarUsoAppsNoDia(uid, dia, uso, horarios[dia]);
         }
-      } catch (erro) {
-        registrarErro(erro as Error, 'useColetaUsoApps');
+      } catch {
+        registrarErro(new Error('Falha na coleta de uso'), 'useColetaUsoApps');
       } finally {
         emAndamento = false;
       }

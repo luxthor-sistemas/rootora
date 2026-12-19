@@ -20,7 +20,7 @@ describe('useConsentimentoAcessoUso', () => {
     useToast.mockReturnValue({ showToast });
   });
 
-  it('CA-05: grava o consentimento com a data de hoje e só depois abre as configurações', async () => {
+  it('CT-06: grava o consentimento com a data de hoje e só depois abre as configurações', async () => {
     const ordem: string[] = [];
     registrarConsentimentoAcessoUso.mockImplementationOnce(async () => {
       ordem.push('gravou');
@@ -43,7 +43,7 @@ describe('useConsentimentoAcessoUso', () => {
     expect(ordem).toEqual(['gravou', 'abriu']);
   });
 
-  it('CA-05: falha ao gravar mostra toast, resolve false e não abre as configurações', async () => {
+  it('CT-05: falha ao gravar mostra toast, resolve false e não abre as configurações', async () => {
     registrarConsentimentoAcessoUso.mockRejectedValueOnce(new Error('offline'));
 
     const { result } = await renderHook(() => useConsentimentoAcessoUso('uid-1'));

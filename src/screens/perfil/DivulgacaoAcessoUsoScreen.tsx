@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
@@ -25,6 +25,7 @@ export function DivulgacaoAcessoUsoScreen({
   const { concedido } = useAcessoUso();
   const [abriuConfiguracoes, setAbriuConfiguracoes] = useState(false);
   const [voltou, setVoltou] = useState(false);
+  const enviando = useRef(false);
 
   useEffect(() => {
     if (!abriuConfiguracoes) {
@@ -39,9 +40,13 @@ export function DivulgacaoAcessoUsoScreen({
   }, [abriuConfiguracoes]);
 
   const handlePermitir = async () => {
-    setVoltou(false);
-    const abriu = await permitir();
-    setAbriuConfiguracoes(abriu);
+    if (enviando.current) { return; }
+    enviando.current = true;
+    try {
+      setVoltou(false);
+      const abriu = await permitir();
+      setAbriuConfiguracoes(abriu);
+    } finally { enviando.current = false; }
   };
 
   const semPermissao = voltou && !concedido;
@@ -62,8 +67,7 @@ export function DivulgacaoAcessoUsoScreen({
         {semPermissao && (
           <View style={styles.aviso} accessibilityLiveRegion="polite">
             <Text style={styles.avisoTexto}>
-              Acesso de uso desligado. O bloqueio continua funcionando, só sem
-              medir o tempo.
+              O acesso de uso está desligado. Você pode continuar usando o Rootora.
             </Text>
           </View>
         )}
