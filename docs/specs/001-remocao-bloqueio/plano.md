@@ -7,9 +7,9 @@
 ## Painel (atualize a cada parada)
 
 - **Feito:** código e testes automatizados da fatia 01; isolamento verificado nos emuladores Firebase Auth e Firestore; fatias 02 e 03 implementadas e manifestos mesclados debug/release conferidos.
-- **Falta:** revisão independente e ensaios Android adiados.
-- **Bloqueios / decisões pendentes:** ensaios em aparelho físico adiados pelo responsável; coleta ponta a ponta ainda pendente.
-- **Próximo passo exato:** revisar a feature no commit final e registrar os ensaios Android pendentes.
+- **Falta:** revisão independente e ensaios em aparelho físico no beta integrado da feature 026.
+- **Bloqueios / decisões pendentes:** a coleta ponta a ponta e a atualização com dados legados aguardam a validação final em Android físico.
+- **Próximo passo exato:** revisar a feature no commit final. Levar os cenários físicos pendentes da matriz à validação integrada da 026.
 
 ## Impacto
 
@@ -49,7 +49,7 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
   1. Criar `RootoraUsoAppsPackage.kt`. Atualizar `MainApplication.kt` e `RootoraAccessibilityPackage.kt` para registrar a bridge de uso exatamente uma vez e separadamente do legado. Preservar contratos públicos de `RootoraUsoApps` de §5 e `PACKAGE_USAGE_STATS`. Conferir correspondência da lista existente de `RootoraUsoAppsModule.kt` e `src/domain/redesSociais.ts`.
   2. Em `useColetaUsoApps.ts`, preservar a agregação atual e o método público `useColetaUsoApps(uid: string): void`. Confirmar consentimento da conta e a permissão nativa antes da leitura. Antes de iniciar novas escritas, validar que sessão, consentimento e permissão continuam elegíveis. Preservar a agregação de sete dias por UID/data, com cancelamento quando a origem é desmontada ou a conta muda. Erros reportam informação operacional genérica sem valores do evento ou da conta.
   3. Em `DivulgacaoAcessoUsoScreen.tsx`, aplicar o aviso de recusa de §7, manter registro antes dos ajustes e retorno sem coerção. Evitar envios concorrentes ao registrar consentimento. Em `RotinaPerfilScreen.tsx`, manter a ação na mesma tela sempre que faltar consentimento da conta ou acesso do Android, inclusive com rotina confirmada. Reaproveitar a leitura da conta que `useRotina.ts` já faz para informar o estado. Cobrir sucesso, falha, recusa e revogação.
-  4. Usar Firebase de teste com contas sintéticas e as regras atuais. Abrir uma rede da lista e outra fora, voltar ao app e conferir os agregados. Repetir com o acesso desligado e com troca de A para B. No emulador de Firebase, tentar ler e escrever documentos de A com A, B e a sessão anônima, verificando permissões. Rodar os CTs no Jest e repetir a prova de integração em Android real após a remoção da fatia 02.
+  4. Usar Firebase de teste com contas sintéticas e as regras atuais. Abrir uma rede da lista e outra fora, voltar ao app e conferir os agregados. Repetir com o acesso desligado e com troca de A para B. No emulador de Firebase, tentar ler e escrever documentos de A com A, B e a sessão anônima, verificando permissões. Rodar os CTs no Jest e executar a prova de integração em Android físico no beta integrado da 026.
 - **Pronto quando:** CTs da fatia, isolamento por conta e `bash scripts/harness/check.sh` verdes.
 
 ### [x] Fatia 02 · mobile — Remover serviço, caminhos antigos e efeitos no foco
@@ -61,7 +61,7 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
   3. Em `HomeScreen.tsx`, remover a sincronização de regras/serviço, saldo e aviso de espera, deixando a coleta, tarefas e ações voluntárias. Em `MomentoFocoScreen.tsx`, `SessaoFocoScreen.tsx`, `TravadoFlowScreen.tsx` e `useFocusSession.ts`, remover side effects de bloqueio, a opção do timer que pausava apps e as esperas próprias. Preservar timer voluntário, durações e registro de sessão. Em `useRotina.ts`, retirar o espelhamento nativo sem alterar a edição de horários pelo titular.
   4. Mapear referências a incidentes, preferências e escritas antigas de bloqueio antes de remover código exclusivo. Remover promoção de regra pendente e chamadas que registravam estado de bloqueio. Manter os campos armazenados e as notificações comuns. Não adicionar script de limpeza para dados legados.
   5. Rodar a compilação e obter o manifesto mesclado de debug e release, por exemplo com `./gradlew :app:processDebugMainManifest :app:processReleaseMainManifest` a partir de `android/`. Em um aparelho de teste, verificar instalação limpa e atualização sobre versão com fixtures sintéticas, sem desinstalar. Reiniciar o Android, abrir rede medida e outra durante o foco, confirmar o lembrete geral e ausência da rota/aviso antigos. Se um aviso antigo ainda existir, tocar e conferir que ele não abre Bloqueio. Repetir a concessão, recusa e revogação do acesso de uso após a remoção nativa.
-- **Pronto quando:** CTs verdes, manifesto final confirmado, ensaio Android registrado e `bash scripts/harness/check.sh` verde.
+- **Implementação pronta quando:** testes automatizados dos CTs verdes, manifesto final confirmado e `bash scripts/harness/check.sh` verde. Registrar a execução dos ensaios em aparelho físico na validação integrada da 026.
 
 ### [x] Fatia 03 · tela — Retirar dependências restantes no Progresso
 
@@ -75,6 +75,7 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
 ## Decisões tomadas na implementação
 
 - Decisão do responsável em 2026-12-16: concluir a implementação sem aguardar aparelho físico. Registrar os ensaios físicos como pendentes e indicar na matriz quais efeitos foram comprovados automaticamente.
+- A validação em aparelho físico da 001 integra o beta final do Rootora 2.0, na feature 026, junto dos cenários físicos pendentes das demais features.
 
 ### Cobertura retirada na fatia 02
 

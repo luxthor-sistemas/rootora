@@ -100,7 +100,7 @@ Antecipar F014 em relação à IA: foco funciona manualmente e permite testar va
 
 ### M5 — Beta integrado e publicação oficial (025–026 + todas as features alvo)
 - Definir e aprovar oferta, preço, franquia e limites com custo medido; validar compra de teste, entitlement server-side, cancelamento/restauração, expiração, upgrade/downgrade e acesso aos dados.
-- Executar beta integrado com escopo autorizado, regressão de mobile/API/rules, Android real, UX/acessibilidade, segurança IA e conteúdo de saúde. Resolver bloqueantes e registrar evidências por commit.
+- Executar beta integrado com escopo autorizado, regressão de mobile/API/rules, UX/acessibilidade, segurança IA e conteúdo de saúde. Na feature 026, validar em aparelho físico os cenários pendentes de todas as features da 2.0 que exigem Android real, ao final da implementação. Resolver bloqueantes e registrar evidências por commit antes da publicação.
 - Concluir revisão jurídica/técnica das minutas V2 conforme código real, controlador, fornecedores, retenção, consentimentos, exclusão no app/web, Data Safety e políticas vigentes. Substituir e publicar documentos legais somente com autorização, preservando URLs atuais. Conferir permissões Android e assinatura release correta.
 - Verificar ambiente e rollback, aprovação explícita de Lucas para publicação. Nenhuma promessa de data. Se faltar gate, não publicar como versão completa; alternativa de escopo exige aprovação explícita e atualização de PRD/roadmap.
 
