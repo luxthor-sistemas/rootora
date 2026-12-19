@@ -243,7 +243,29 @@ describe('services/firestore', () => {
       });
     });
 
-    it('sobrescreve o documento por inteiro numa segunda chamada', async () => {
+    it('CT-09: atualizar tarefas mantém os registros legados do dia', async () => {
+      const data = '2026-09-15';
+      const legado = {
+        resumoBloqueio: { sessoesUsadas: 2, intencoes: ['Pausa'] },
+        acessibilidade: { desligadoEm: ['2026-09-15T12:00:00.000Z'] },
+      };
+      const docDia = firestoreMock.doc(firestoreMock.getFirestore(), 'users', 'uid-1', 'dailyLogs', data);
+      await firestoreMock.setDoc(docDia, legado);
+      firestoreMock.setDoc.mockClear();
+
+      const log = {
+        data,
+        tarefas: [{ id: '1', titulo: 'Ler', essencial: true, concluida: true }],
+        statusDia: 'cumprido' as const,
+        escudoUsado: false,
+      };
+      await salvarDailyLog('uid-1', data, log);
+
+      expect(firestoreMock.setDoc).toHaveBeenCalledWith(docDia, log, { merge: true });
+      expect((await firestoreMock.getDoc(docDia)).data()).toEqual({ ...legado, ...log });
+    });
+
+    it('atualiza tarefas e status numa segunda chamada', async () => {
       await salvarDailyLog('uid-1', '2026-09-15', {
         data: '2026-09-15',
         tarefas: [

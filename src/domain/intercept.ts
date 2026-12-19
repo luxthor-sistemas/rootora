@@ -1,5 +1,4 @@
 import { Tarefa } from './types';
-import { paraMinutosDoDia } from './appBlock';
 
 // Durações fixas dos timers do TravadoFlow/SessaoFocoScreen (seção 4/5 da
 // spec 09-ponte-fuga-tarefa) — sempre o passo mínimo, nunca a tarefa
@@ -8,19 +7,7 @@ export const DURACAO_SEG_CONFUSAO = 2 * 60;
 export const DURACAO_SEG_MEDO = 5 * 60;
 export const DURACAO_SEG_TEDIO = 5 * 60;
 export const DURACAO_SEG_DESCANSO_ENERGIA = 10 * 60;
-/** "Continuar mais 10 minutos" em FimSessao — sempre 10 min, não importa a duração original. */
-export const DURACAO_SEG_CONTINUAR = 10 * 60;
-/** "Fazer 2 minutos" — ação primária do estado A da InterceptScreen (seção 3). */
-export const DURACAO_SEG_FAZER_2_MINUTOS = 2 * 60;
-
-/** "Iniciar uma sessão de foco" no cooldown/saldo zerado — sem tarefa específica, um bloco curto e sem cobrança. */
-export const DURACAO_SEG_SESSAO_BLOQUEIO = 5 * 60;
-
-/**
- * Projeção do dia usada pela InterceptScreen (seção 3 da spec
- * 09-ponte-fuga-tarefa) — é o que o lado nativo espelha em SharedPreferences
- * e passa como `initialProps.snapshot` (seção 8), não o DailyLog inteiro.
- */
+/** Tarefas do dia usadas para contextualizar a ajuda iniciada em Hoje. */
 export interface SnapshotDia {
   tarefas: Tarefa[];
 }
@@ -29,6 +16,19 @@ export type ResultadoIntercept =
   | { estado: 'A'; tarefa: Tarefa }
   | { estado: 'B' }
   | { estado: 'C' };
+
+function paraMinutosDoDia(horario: string): number | null {
+  const partes = horario.split(':');
+  if (partes.length !== 2) {
+    return null;
+  }
+  const horas = Number(partes[0]);
+  const minutos = Number(partes[1]);
+  if (Number.isNaN(horas) || Number.isNaN(minutos)) {
+    return null;
+  }
+  return horas * 60 + minutos;
+}
 
 function distanciaEmMinutos(quando: string, agora: Date): number | null {
   const minutosQuando = paraMinutosDoDia(quando);
@@ -67,7 +67,7 @@ function escolherEntrePendentes(pendentes: Tarefa[], agora: Date): Tarefa {
 }
 
 /**
- * Estado A/B/C da InterceptScreen (seção 3):
+ * Situações da lista de tarefas usadas para escolher o contexto da ajuda:
  * - A: existe essencial pendente → primeira, ou a de `quando` mais próximo
  *   de `agora` quando houver alguma com horário definido.
  * - B: todas as essenciais já concluídas (existe pelo menos 1).

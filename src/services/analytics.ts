@@ -1,13 +1,10 @@
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import {
-  AcaoIntercept,
-  EstadoTela,
   EstadoTravado,
   OrigemSessaoFoco,
   ResultadoSessaoFoco,
   TipoTarefa,
 } from '../domain/types';
-import { TipoAlternativaDia } from '../domain/alternativaDia';
 
 function analytics() {
   return getAnalytics();
@@ -35,17 +32,6 @@ export function logMarcoStreakAtingido(marco: number): void {
   logEvent(analytics(), 'marco_streak_atingido', { marco });
 }
 
-export function logAppBloqueadoDetectado(): void {
-  logEvent(analytics(), 'app_bloqueado_detectado');
-}
-
-export function logAppDesbloqueado(
-  metodo: 'tarefas' | 'respiracao',
-  nivel: 1 | 2 | 3,
-): void {
-  logEvent(analytics(), 'app_desbloqueado', { metodo, nivel });
-}
-
 export function logDesafioConcluido(tipo: string): void {
   logEvent(analytics(), 'desafio_concluido', { tipo });
 }
@@ -56,12 +42,6 @@ export function logOnboardingConcluido(criouPrimeiraTarefa: boolean): void {
 
 export function logOnboardingPassoConcluido(passo: number): void {
   logEvent(analytics(), 'onboarding_passo_concluido', { passo });
-}
-
-export function logAtivacaoBloqueioConvite(
-  acao: 'configurar' | 'agora_nao',
-): void {
-  logEvent(analytics(), 'ativacao_bloqueio_convite', { acao });
 }
 
 /** Só ao concluir o último slide — não ao pular nos slides anteriores (ver
@@ -80,10 +60,6 @@ export function logTourFuncionalidadesPulado(passoQuePulou: number): void {
   });
 }
 
-export function logPermissaoAccessibility(concedida: boolean): void {
-  logEvent(analytics(), 'permissao_accessibility', { concedida });
-}
-
 export function logPermissaoNotificacao(concedida: boolean): void {
   logEvent(analytics(), 'permissao_notificacao', { concedida });
 }
@@ -100,68 +76,6 @@ export function logTravadoAberto(origem: OrigemSessaoFoco): void {
  */
 export function logTravadoEstado(estado: EstadoTravado): void {
   logEvent(analytics(), 'travado_state', { estado });
-}
-
-export function logInterceptShown(
-  estadoTela: EstadoTela,
-  janelaNoturna: boolean,
-  alternativa: TipoAlternativaDia,
-): void {
-  logEvent(analytics(), 'intercept_shown', {
-    estado_tela: estadoTela,
-    janela_noturna: janelaNoturna,
-    alternativa,
-  });
-}
-
-export function logInterceptAction(acao: AcaoIntercept): void {
-  logEvent(analytics(), 'intercept_action', { acao });
-}
-
-/** RN17: nunca a intenção digitada, a alternativa ou o horário da rotina. */
-export function logValvulaEscolhida(
-  tipo: 'acesso_rapido' | 'emergencia' | 'sessao_foco' | 'tarefas_extras',
-  janelaNoturna: boolean,
-): void {
-  logEvent(analytics(), 'valvula_escolhida', { tipo, janela_noturna: janelaNoturna });
-}
-
-export function logAlternativaEscolhida(
-  tipo: TipoAlternativaDia | 'noturna',
-  tela: 'pausa' | 'acesso_rapido',
-): void {
-  logEvent(analytics(), 'alternativa_escolhida', { tipo, tela });
-}
-
-export function logDesafioReducaoProposto(): void {
-  logEvent(analytics(), 'desafio_reducao_proposto');
-}
-
-export function logDesafioReducaoRespondido(
-  acao: 'aceitou' | 'agora_nao',
-): void {
-  logEvent(analytics(), 'desafio_reducao_respondido', { acao });
-}
-
-/** Nenhum parâmetro leva tempo de uso, meta, base ou nome de app. */
-export function logDesafioReducaoFechado(
-  resultado: 'concluido' | 'expirado',
-): void {
-  logEvent(analytics(), 'desafio_reducao_fechado', { resultado });
-}
-
-/**
- * Toque em "Saiba o que é" (status sempre visível, BloqueioAppsScreen) ou no
- * botão "Ativar" (status desativado) — os dois levam à mesma rota
- * (DivulgacaoAcessibilidadeScreen), `origem` distingue qual gerou a
- * navegação. `status` é o que a tela já sabia na hora do toque, não
- * necessariamente o que a divulgação vai mostrar (ela reavalia sozinha).
- */
-export function logAcessibilidadeSaibaMais(
-  origem: 'link' | 'ativar',
-  status: 'ativo' | 'desativado',
-): void {
-  logEvent(analytics(), 'acessibilidade_saiba_mais', { origem, status });
 }
 
 export function logFocusSessionEnd(

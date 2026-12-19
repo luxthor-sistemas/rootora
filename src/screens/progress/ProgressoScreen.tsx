@@ -14,11 +14,8 @@ import { useDesafios } from '../../hooks/useDesafios';
 import { useVoltarParaAbaHoje } from '../../hooks/useVoltarParaAbaHoje';
 import { useDayDetail } from '../../hooks/useDayDetail';
 import { useResumoRedes } from '../../hooks/useResumoRedes';
-import { useDesafioReducao } from '../../hooks/useDesafioReducao';
-import { useToast } from '../../hooks/useToast';
 import { DayStatusPill } from '../../components/progress/DayStatusPill';
 import { DayDetailSheet } from '../../components/progress/DayDetailSheet';
-import { ResumoRedesCard } from '../../components/progress/ResumoRedesCard';
 import { ReflexaoSemanalSheet } from '../../components/progress/ReflexaoSemanalSheet';
 import { ChallengeCard } from '../../components/challenges/ChallengeCard';
 import { LoadingIndicator } from '../../components/common/LoadingIndicator';
@@ -30,8 +27,6 @@ import { useAnalytics } from '../../hooks/useAnalytics';
 
 interface ProgressoScreenProps {
   uid: string;
-  /** Abre a divulgação do acesso de uso (HU-08, RN04) a partir do link "Medir tempo". */
-  aoTocarMedirTempo: () => void;
 }
 
 const LABEL_DIA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -56,7 +51,7 @@ function labelCompletoParaData(dataISO: string): string {
   return LABEL_DIA_SEMANA_COMPLETO[diaSemana];
 }
 
-export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps) {
+export function ProgressoScreen({ uid }: ProgressoScreenProps) {
   useVoltarParaAbaHoje();
 
   const { historico, streakAtual, diasTotaisAtivos, carregando, recarregar } =
@@ -67,39 +62,24 @@ export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps
     recarregar: recarregarDesafios,
   } = useDesafios(uid);
   const {
-    resumoCard,
     reflexao,
-    comAcessoDeUso,
-    appsBloqueados,
     carregando: carregandoResumoRedes,
     recarregar: recarregarResumoRedes,
   } = useResumoRedes(uid);
   const {
-    proposta,
-    desafioAtivo,
-    resultadoAnteriorTexto,
-    aceitar: aceitarDesafioReducao,
-    recusar: recusarDesafioReducao,
-    recarregar: recarregarDesafioReducao,
-  } = useDesafioReducao(uid, !!reflexao);
-  const { showToast } = useToast();
-  const {
     dataSelecionada,
     tarefasDoDia,
     statusDoDia,
-    detalheRedes,
     buscarDia,
     limparSelecao,
-  } = useDayDetail(uid, comAcessoDeUso, appsBloqueados);
+  } = useDayDetail(uid);
   const [atualizando, setAtualizando] = useState(false);
   const [mostrarReflexao, setMostrarReflexao] = useState(false);
   const avaliouReflexaoRef = useRef(false);
   const {
     logReflexaoSemanalExibida,
     logReflexaoSemanalFechada,
-    logDesafioReducaoProposto,
   } = useAnalytics();
-  const propostaLogadaRef = useRef(false);
 
   const handleTocarDia = useCallback(
     (data: string, status: string) => {
@@ -120,12 +100,11 @@ export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps
         recarregar(),
         recarregarDesafios(),
         recarregarResumoRedes(),
-        recarregarDesafioReducao(),
       ]);
     } finally {
       setAtualizando(false);
     }
-  }, [recarregar, recarregarDesafios, recarregarResumoRedes, recarregarDesafioReducao]);
+  }, [recarregar, recarregarDesafios, recarregarResumoRedes]);
 
   // Reflexão semanal (HU-08, RN10/RN12): avalia uma única vez por abertura
   // da tela — se já não foi mostrada nesta semana (AsyncStorage) e há dados
@@ -149,35 +128,11 @@ export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps
     })();
   }, [carregandoResumoRedes, reflexao, logReflexaoSemanalExibida]);
 
-  // Evento de analytics só uma vez por abertura da sheet com proposta — um
-  // recarregar() que troca a referência de `proposta` sem reabrir a sheet
-  // não deve logar de novo.
-  useEffect(() => {
-    if (!mostrarReflexao) {
-      propostaLogadaRef.current = false;
-      return;
-    }
-    if (proposta && !propostaLogadaRef.current) {
-      propostaLogadaRef.current = true;
-      logDesafioReducaoProposto();
-    }
-  }, [mostrarReflexao, proposta, logDesafioReducaoProposto]);
-
   const fecharReflexao = useCallback(async (acao: 'entendi' | 'agora_nao') => {
     await salvarItem(STORAGE_KEYS.reflexaoSemanalVista, paraISOLocal(inicioDaSemana(new Date())));
     logReflexaoSemanalFechada(acao);
-    if (proposta) {
-      await recusarDesafioReducao();
-    }
     setMostrarReflexao(false);
-  }, [logReflexaoSemanalFechada, proposta, recusarDesafioReducao]);
-
-  const aceitarPropostaDesafio = useCallback(async () => {
-    await salvarItem(STORAGE_KEYS.reflexaoSemanalVista, paraISOLocal(inicioDaSemana(new Date())));
-    await aceitarDesafioReducao();
-    showToast('Combinado. Aparece no seu Progresso.');
-    setMostrarReflexao(false);
-  }, [aceitarDesafioReducao, showToast]);
+  }, [logReflexaoSemanalFechada]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -234,15 +189,7 @@ export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps
               ))}
             </View>
 
-            {!carregandoResumoRedes && (
-              <ResumoRedesCard
-                comAcessoDeUso={comAcessoDeUso}
-                resumo={resumoCard}
-                onMedirTempo={aoTocarMedirTempo}
-              />
-            )}
-
-            {(desafioSemanal || desafioMensal || desafioAtivo) && (
+            {(desafioSemanal || desafioMensal) && (
               <>
                 <Text style={styles.secaoTitulo}>Desafios</Text>
                 {desafioSemanal && (
@@ -261,18 +208,6 @@ export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps
                     status={desafioMensal.status}
                   />
                 )}
-                {desafioAtivo && (
-                  <ChallengeCard
-                    titulo={desafioAtivo.titulo}
-                    progresso={desafioAtivo.progresso}
-                    meta={desafioAtivo.meta}
-                    status={desafioAtivo.status}
-                    variante="teto"
-                    diasRestantesTexto={desafioAtivo.diasRestantesTexto}
-                    ultrapassou={desafioAtivo.ultrapassou}
-                    semMedicaoDesde={desafioAtivo.semMedicaoDesde ?? undefined}
-                  />
-                )}
               </>
             )}
           </>
@@ -285,7 +220,6 @@ export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps
           label={labelCompletoParaData(dataSelecionada)}
           status={statusDoDia}
           tarefas={tarefasDoDia}
-          detalheRedes={detalheRedes}
           onClose={limparSelecao}
         />
       )}
@@ -294,11 +228,8 @@ export function ProgressoScreen({ uid, aoTocarMedirTempo }: ProgressoScreenProps
         <ReflexaoSemanalSheet
           visible
           dados={reflexao}
-          proposta={proposta}
-          resultadoAnteriorTexto={resultadoAnteriorTexto}
           onEntendi={() => fecharReflexao('entendi')}
           onAgoraNao={() => fecharReflexao('agora_nao')}
-          onAceitarProposta={aceitarPropostaDesafio}
         />
       )}
     </SafeAreaView>

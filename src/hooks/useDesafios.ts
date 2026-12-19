@@ -116,9 +116,7 @@ export function useDesafios(uid: string): UseDesafiosResultado {
     const limite = hojeISOLocal();
 
     const todosAtivos = await buscarDesafiosAtivos(uid);
-    // O desafio de redução (domain/desafioReducao.ts) vive fora desse pool — tem o
-    // mesmo periodo/dataInicio do semanal do catálogo e confundiria resolverDesafio,
-    // além de calcularProgressoDesafio não ter case pra esse tipo.
+    // Desafios legados de redução permanecem no histórico sem ser reavaliados.
     const ativos = todosAtivos.filter(
       (desafio): desafio is Desafio & { tipo: TipoDesafio } =>
         desafio.tipo !== 'reducao_tempo_redes',

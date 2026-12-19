@@ -1,27 +1,15 @@
 import {
-  logAcessibilidadeSaibaMais,
-  logAppBloqueadoDetectado,
-  logAppDesbloqueado,
   logDesafioConcluido,
   logFocusSessionEnd,
-  logInterceptAction,
-  logInterceptShown,
   logMarcoStreakAtingido,
   logOnboardingConcluido,
   logOnboardingPassoConcluido,
-  logAtivacaoBloqueioConvite,
-  logAlternativaEscolhida,
   logAlternativaNoturnaRespondida,
-  logDesafioReducaoProposto,
-  logDesafioReducaoRespondido,
-  logDesafioReducaoFechado,
-  logPermissaoAccessibility,
   logPermissaoNotificacao,
   logReflexaoSemanalExibida,
   logReflexaoSemanalFechada,
   logRotinaConfirmada,
   logRotinaRecalculoPedido,
-  logValvulaEscolhida,
   logTarefaConcluida,
   logTarefaCriada,
   logTourFuncionalidadesConcluido,
@@ -68,25 +56,6 @@ describe('services/analytics', () => {
     );
   });
 
-  it('logAppBloqueadoDetectado envia o evento sem parâmetros', () => {
-    logAppBloqueadoDetectado();
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'app_bloqueado_detectado',
-    );
-  });
-
-  it('logAppDesbloqueado envia método e nível', () => {
-    logAppDesbloqueado('respiracao', 2);
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'app_desbloqueado',
-      { metodo: 'respiracao', nivel: 2 },
-    );
-  });
-
   it('logDesafioConcluido envia o tipo', () => {
     logDesafioConcluido('exercicio_3x');
 
@@ -114,16 +83,6 @@ describe('services/analytics', () => {
       expect.anything(),
       'onboarding_passo_concluido',
       { passo: 1 },
-    );
-  });
-
-  it('logAtivacaoBloqueioConvite envia a ação escolhida', () => {
-    logAtivacaoBloqueioConvite('configurar');
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'ativacao_bloqueio_convite',
-      { acao: 'configurar' },
     );
   });
 
@@ -155,16 +114,6 @@ describe('services/analytics', () => {
     );
   });
 
-  it('logPermissaoAccessibility envia se foi concedida', () => {
-    logPermissaoAccessibility(true);
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'permissao_accessibility',
-      { concedida: true },
-    );
-  });
-
   it('logPermissaoNotificacao envia se foi concedida', () => {
     logPermissaoNotificacao(false);
 
@@ -192,36 +141,6 @@ describe('services/analytics', () => {
       expect.anything(),
       'travado_state',
       { estado: 'confusao' },
-    );
-  });
-
-  it('logInterceptShown envia o estado da tela, a janela noturna e a alternativa', () => {
-    logInterceptShown('A', true, 'noturna');
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'intercept_shown',
-      { estado_tela: 'A', janela_noturna: true, alternativa: 'noturna' },
-    );
-  });
-
-  it('logInterceptAction envia a ação', () => {
-    logInterceptAction('liberou');
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'intercept_action',
-      { acao: 'liberou' },
-    );
-  });
-
-  it('logAcessibilidadeSaibaMais envia origem e status', () => {
-    logAcessibilidadeSaibaMais('link', 'ativo');
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'acessibilidade_saiba_mais',
-      { origem: 'link', status: 'ativo' },
     );
   });
 
@@ -293,52 +212,4 @@ describe('services/analytics', () => {
     );
   });
 
-  it('HU-11 Cenário 19: logValvulaEscolhida envia tipo e janela_noturna, sem intenção/alternativa/horário', () => {
-    logValvulaEscolhida('acesso_rapido', true);
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'valvula_escolhida',
-      { tipo: 'acesso_rapido', janela_noturna: true },
-    );
-  });
-
-  it('logAlternativaEscolhida envia tipo e tela', () => {
-    logAlternativaEscolhida('tarefa_essencial', 'pausa');
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'alternativa_escolhida',
-      { tipo: 'tarefa_essencial', tela: 'pausa' },
-    );
-  });
-
-  it('logDesafioReducaoProposto envia o evento sem parâmetros', () => {
-    logDesafioReducaoProposto();
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'desafio_reducao_proposto',
-    );
-  });
-
-  it('logDesafioReducaoRespondido envia a ação', () => {
-    logDesafioReducaoRespondido('aceitou');
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'desafio_reducao_respondido',
-      { acao: 'aceitou' },
-    );
-  });
-
-  it('logDesafioReducaoFechado envia o resultado, sem tempo/meta/base/app', () => {
-    logDesafioReducaoFechado('concluido');
-
-    expect(analyticsMock.logEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      'desafio_reducao_fechado',
-      { resultado: 'concluido' },
-    );
-  });
 });

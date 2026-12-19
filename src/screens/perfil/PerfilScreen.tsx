@@ -29,7 +29,6 @@ import {
   URL_TERMOS_DE_USO,
 } from '../../config/legalLinks';
 import {
-  MOSTRAR_SEMEAR_DESAFIO_REDUCAO,
   MOSTRAR_TESTAR_CRASHLYTICS,
 } from '../../config/debugFlags';
 
@@ -71,8 +70,6 @@ export function PerfilScreen({
     alterarHorario,
     carregando,
     testarCrash,
-    semearDesafioReducaoConcluido,
-    semearDesafioReducaoExpirado,
   } = usePerfil(uid);
   const { signOut } = useAuth();
   const {
@@ -271,26 +268,6 @@ export function PerfilScreen({
           </Pressable>
         )}
 
-        {(__DEV__ || MOSTRAR_SEMEAR_DESAFIO_REDUCAO) && (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              onPress={semearDesafioReducaoConcluido}
-              style={styles.debugLink}
-              hitSlop={8}
-            >
-              <Text style={styles.debugTexto}>🌱 Semear semana (fecha concluído)</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={semearDesafioReducaoExpirado}
-              style={styles.debugLink}
-              hitSlop={8}
-            >
-              <Text style={styles.debugTexto}>🌱 Semear semana (fecha expirado)</Text>
-            </Pressable>
-          </>
-        )}
       </ScrollView>
 
       <ConfirmDeleteAccountModal

@@ -1,15 +1,15 @@
 # Plano — 001 Remoção do bloqueio de apps
 
 - **Spec:** [spec.md](./spec.md) · **Branch:** `feat/001-remocao-bloqueio` · **Trilha:** crítica
-- **Status:** em implementação
+- **Status:** implementado, aguardando revisão
 - **Base de leitura:** `main` no commit `9bb31eada6172a7d1d4ca3482441ea49fcc0506a`. O código Android/JS analisado coincide com `release/rootora-2.0` no commit `55a7046ac48e3a3c5bbc5d40aec4645d12df8583`. Conferir a base de integração ao iniciar.
 
 ## Painel (atualize a cada parada)
 
-- **Feito:** código e testes automatizados da fatia 01; isolamento verificado nos emuladores Firebase Auth e Firestore; fatia 02 implementada e manifestos mesclados debug/release conferidos.
-- **Falta:** 03 limpeza do Progresso.
+- **Feito:** código e testes automatizados da fatia 01; isolamento verificado nos emuladores Firebase Auth e Firestore; fatias 02 e 03 implementadas e manifestos mesclados debug/release conferidos.
+- **Falta:** revisão independente e ensaios Android adiados.
 - **Bloqueios / decisões pendentes:** ensaios em aparelho físico adiados pelo responsável; coleta ponta a ponta ainda pendente.
-- **Próximo passo exato:** implementar a fatia 03 e rodar a verificação completa.
+- **Próximo passo exato:** revisar a feature no commit final e registrar os ensaios Android pendentes.
 
 ## Impacto
 
@@ -33,12 +33,12 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
 | CT-01 | 02 | `src/native/androidManifest.test.ts` | Gradle mescla os manifests e a pessoa abre a rede durante um foco real de teste | Sem serviço, atividade ou receivers antigos nos manifests. A rede abre normalmente, e `PACKAGE_USAGE_STATS` permanece. | `src/native/androidManifest.test.ts:39` · sem vermelho: checagem declarativa; Gradle mesclou debug/release e ambos preservam PACKAGE_USAGE_STATS sem os componentes antigos. Ensaio de abertura durante foco adiado. |
 | CT-02 | 02 | `src/navigation/RootNavigator.test.tsx`, `src/screens/tutorial/TutorialScreen.test.tsx`, `src/screens/perfil/PerfilScreen.test.tsx` | Último slide do tutorial, conclusão do onboarding no RootNavigator e navegação para Perfil | Texto final sem promessa de bloqueio, próximo destino correto, Rotina noturna visível e caminhos bloqueantes ausentes. | `src/navigation/RootNavigator.test.tsx:259` · sem vermelho: teste de navegação e texto; Perfil e slide final cobertos nas suítes respectivas. |
 | CT-03 | 02 | `src/screens/HomeScreen.test.tsx`, `src/screens/MomentoFocoScreen.test.tsx` | Ações “Começar” e “Estou travado” numa tarefa de Hoje; iniciar, encerrar e verificar o lembrete geral existente | Um registro da sessão encerrada para o respectivo segmento, tarefa utilizável, ausência de efeito nativo de bloqueio e acesso às notificações e à edição manual. | `src/screens/MomentoFocoScreen.test.tsx:13` · sem vermelho: fluxo e persistência existentes, com regressão de foco voluntário e tarefa preservada; ensaio do lembrete em Android adiado. |
-| CT-04 | 03 | `src/screens/progress/ProgressoScreen.test.tsx` e `src/components/progress/ReflexaoSemanalSheet.test.tsx` | Aba Progresso, puxar para atualizar, abrir detalhe e reflexão | Tarefas visíveis, ausência de cartão/dados/desafio antigos, reflexão sem oferta só quando elegível, marcador gravado ao fechar e nenhum avanço automático do desafio antigo. | |
+| CT-04 | 03 | `src/screens/progress/ProgressoScreen.test.tsx`, `src/components/progress/ReflexaoSemanalSheet.test.tsx` | Aba Progresso, puxar para atualizar, abrir detalhe e reflexão | Tarefas visíveis, ausência de cartão/dados/desafio antigos, reflexão sem oferta só quando elegível, marcador gravado ao fechar e nenhum avanço automático do desafio antigo. | `src/screens/progress/ProgressoScreen.test.tsx:263` · sem vermelho: cobertura de retirada de UI e regressão do fluxo existente. A tela usa o hook de desafios e o serviço reais com Firebase simulado; a fixture permanece intacta após visita, atualização e reabertura depois do prazo. Marcador semanal verificado em `src/screens/progress/ProgressoScreen.test.tsx:492`. |
 | CT-05 | 01 | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx`, `src/screens/perfil/RotinaPerfilScreen.test.tsx`, `src/hooks/useConsentimentoAcessoUso.test.ts` | Perfil → Rotina noturna → “Medir tempo nas redes”; escolher “Agora não” ou “Permitir acesso de uso” e retornar dos ajustes | O atalho aparece na tela existente com autorização incompleta. “Agora não” volta à origem. Recusa no Android volta à divulgação com o aviso, e não inicia coleta. Na falha, ajustes não abrem. | `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx:76` · sem vermelho: tela e ligação; testes de falha existentes |
 | CT-06 | 01 | `src/hooks/useConsentimentoAcessoUso.test.ts`, `src/hooks/useColetaUsoApps.test.ts` | “Permitir acesso de uso” na divulgação, volta à divulgação e retorno subsequente a Hoje pela navegação do app | Escolha já gravada antes dos ajustes; coleta dos sete dias civis limitados à lista atual com agregados no documento da conta. | `src/hooks/useConsentimentoAcessoUso.test.ts:23` · sem vermelho: teste de contrato existente; filtro de agregação em `src/hooks/useColetaUsoApps.test.ts:104`; integração Android pendente |
 | CT-07 | 01 | `src/hooks/useColetaUsoApps.test.ts` | Montagem de Hoje e eventos de retorno ao app com uso/consentimento simulados na borda de produção | Agregados idempotentes só nos casos autorizados, sem novas leituras ou gravações fora das condições previstas, dados anteriores preservados e erro sem metadados sensíveis. | `src/hooks/useColetaUsoApps.test.ts:118` · vermelho: revogação falhou com segunda verificação ausente; erro sensível também falhou |
 | CT-08 | 01 | `src/hooks/useColetaUsoApps.test.ts` | Autenticação no Firebase de teste, transição de sessão da Home e leitura/escrita dos documentos do titular | Lote e documentos de A não são reutilizados por B. B só inicia sua própria coleta quando elegível. Leitura e escrita de A por B/anônimo recusadas pelas regras. | `src/hooks/useColetaUsoApps.test.ts:62` · vermelho: lote anterior gravou após troca de conta; B com e sem consentimento coberto em `src/hooks/useColetaUsoApps.test.ts:72`. Em 2026-12-16, duas contas sintéticas do emulador Auth (`demo-rootora-001`) foram usadas no emulador Firestore com as regras do repo. Titular leu e gravou o perfil e `dailyLogs` próprios. Outra conta e sessão anônima receberam `permission-denied` nas duas operações em ambos os documentos. Valores do titular preservados. |
-| CT-09 | 02, 03 | `src/navigation/RootNavigator.test.tsx`, `src/screens/progress/ProgressoScreen.test.tsx` | Atualizar o APK mantendo dados de teste, abrir pelo toque em aviso remanescente e reiniciar o Android de teste | Sem reativação, rota de bloqueio, novo aviso ou escrita em campos legados. Comparação confirma preservação dos valores da fixture. | `src/navigation/RootNavigator.test.tsx:337` · sem vermelho: regressão de navegação; atualização, reinício e aviso antigo no Android pendentes. |
+| CT-09 | 02, 03 | `src/navigation/RootNavigator.test.tsx`, `src/services/firestore.test.ts` | Atualizar o APK mantendo dados de teste, abrir pelo toque em aviso remanescente e reiniciar o Android de teste | Sem reativação, rota de bloqueio, novo aviso ou escrita em campos legados. Comparação confirma preservação dos valores da fixture. | `src/navigation/RootNavigator.test.tsx:337` · sem vermelho: regressão de navegação. `src/services/firestore.test.ts:246` confirma que editar tarefas preserva os campos legados; CT-04 cobre o desafio. Atualização do APK, reinício e aviso antigo no Android pendentes. |
 
 ## Fatias
 
@@ -63,7 +63,7 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
   5. Rodar a compilação e obter o manifesto mesclado de debug e release, por exemplo com `./gradlew :app:processDebugMainManifest :app:processReleaseMainManifest` a partir de `android/`. Em um aparelho de teste, verificar instalação limpa e atualização sobre versão com fixtures sintéticas, sem desinstalar. Reiniciar o Android, abrir rede medida e outra durante o foco, confirmar o lembrete geral e ausência da rota/aviso antigos. Se um aviso antigo ainda existir, tocar e conferir que ele não abre Bloqueio. Repetir a concessão, recusa e revogação do acesso de uso após a remoção nativa.
 - **Pronto quando:** CTs verdes, manifesto final confirmado, ensaio Android registrado e `bash scripts/harness/check.sh` verde.
 
-### [ ] Fatia 03 · tela — Retirar dependências restantes no Progresso
+### [x] Fatia 03 · tela — Retirar dependências restantes no Progresso
 
 - **Entrega:** CA-04 e preservação de CA-08. **Testes:** CT-04 e CT-09.
 - **Tarefas:**
@@ -127,3 +127,24 @@ A evidência automatizada aponta para o teste com o ID no nome. Para validação
 - teste removido: EsperaAcessoRapidoNoturna.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
 - teste removido: PausaIntencaoNoturna.test.tsx — comportamento exclusivo do bloqueio retirado pela 001.
 - teste removido: firestore.test.ts — escritas de bloqueio, interceptação e serviço de acessibilidade retiradas; testes de persistência do foco e do acesso de uso preservados.
+
+### Cobertura retirada na fatia 03
+
+- teste removido: AppChip.test.tsx — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: ContagemEspera.test.tsx — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: ValvulaRow.test.tsx — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: DayDetailSheet.test.tsx — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: ReflexaoSemanalSheet.test.tsx — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: appBlock.test.ts — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: avisoBloqueio.test.ts — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: saldoBloqueio.test.ts — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: useDayDetail.test.ts — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: useResumoRedes.test.ts — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: DestinoNotificacao.test.ts — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+- teste removido: ProgressoScreen.test.tsx — funcionalidade legada retirada, com tarefas, reflexão e desafios independentes preservados.
+
+- teste removido: ResumoRedesCard.test.tsx — código de desafio ou cartão legado removido.
+- teste removido: desafioReducao.test.ts — código de desafio ou cartão legado removido.
+- teste removido: useDesafioReducao.test.ts — código de desafio ou cartão legado removido.
+- teste removido: analytics.test.ts — eventos exclusivos de bloqueio e de redução retirados; foco, notificações e reflexão preservados.
+- teste removido: resumoRedes.test.ts — funções exclusivas do cartão e detalhe de bloqueio retiradas; cálculos da reflexão e formatação preservados.

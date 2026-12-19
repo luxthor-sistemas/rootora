@@ -47,24 +47,11 @@ export interface UsuarioDocumento {
   marcosAtingidos: number[];
   notificacoesAtivas: boolean;
   horarioLembreteDiario: string | null;
-  /**
-   * Regras de bloqueio de apps — ÚNICO schema (bloqueioApps/AppBlockedScreen
-   * removidos). Ausente = usuário nunca configurou.
-   */
+  /** Configuração legada preservada no documento. */
   regrasBloqueio?: RegrasBloqueio;
-  /**
-   * Alteração de `regrasBloqueio` ainda não vigente — ver
-   * aplicarRegrasBloqueioPendentesSeVencidas em domain/appBlock.ts. `null`
-   * explícito (não ausente) representa "sem pendência no momento".
-   */
+  /** Alteração legada preservada no documento. */
   regrasBloqueioPendentes?: RegrasBloqueioPendentes | null;
-  /**
-   * Data (YYYY-MM-DD, fuso do aparelho) em que o usuário tocou "Concordo e
-   * quero ativar" na divulgação em destaque do Accessibility Service (ver
-   * DivulgacaoAcessibilidadeScreen) — exigência de política da Play Store:
-   * divulgação explícita, fora de qualquer menu, antes de abrir as
-   * configurações do sistema. Ausente = nunca concordou.
-   */
+  /** Data de aceite da divulgação do serviço de acessibilidade legado. */
   consentimentoAcessibilidade?: string | null;
   /**
    * Data (YYYY-MM-DD) em que o usuário concordou com a divulgação do acesso

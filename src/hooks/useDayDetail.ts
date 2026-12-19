@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 import { avaliarStatusHistoricoDia, StatusHistoricoDia } from '../domain/progress';
-import { DetalheRedesDoDia, detalheRedesDoDia } from '../domain/resumoRedes';
 import { buscarDailyLog } from '../services/firestore';
 import { Tarefa } from '../domain/types';
 
@@ -9,8 +8,6 @@ interface UseDayDetailResultado {
   dataSelecionada: string | null;
   tarefasDoDia: Tarefa[];
   statusDoDia: StatusHistoricoDia | null;
-  /** Bloco "Nas redes" do dia (HU-08, RN07; filtro por appsBloqueados, HU-13) — null quando não há nada pra mostrar. */
-  detalheRedes: DetalheRedesDoDia | null;
   carregando: boolean;
   /** Busca o dailyLog daquele dia e passa a exibi-lo — troca a seleção
    * anterior, se houver (só um painel aberto por vez). */
@@ -28,15 +25,12 @@ interface UseDayDetailResultado {
  */
 export function useDayDetail(
   uid: string,
-  comAcessoDeUso: boolean,
-  appsBloqueados: string[],
 ): UseDayDetailResultado {
   const [dataSelecionada, setDataSelecionada] = useState<string | null>(null);
   const [tarefasDoDia, setTarefasDoDia] = useState<Tarefa[]>([]);
   const [statusDoDia, setStatusDoDia] = useState<StatusHistoricoDia | null>(
     null,
   );
-  const [detalheRedes, setDetalheRedes] = useState<DetalheRedesDoDia | null>(null);
   const [carregando, setCarregando] = useState(false);
   // Token da leitura em curso: tocar noutra pastilha antes da anterior
   // resolver descarta o resultado desatualizado.
@@ -63,10 +57,9 @@ export function useDayDetail(
           avaliarHojeAoVivo: true,
         }),
       );
-      setDetalheRedes(detalheRedesDoDia(log, comAcessoDeUso, appsBloqueados));
       setCarregando(false);
     },
-    [uid, comAcessoDeUso, appsBloqueados],
+    [uid],
   );
 
   const limparSelecao = useCallback(() => {
@@ -74,7 +67,6 @@ export function useDayDetail(
     setDataSelecionada(null);
     setTarefasDoDia([]);
     setStatusDoDia(null);
-    setDetalheRedes(null);
     setCarregando(false);
   }, []);
 
@@ -82,7 +74,6 @@ export function useDayDetail(
     dataSelecionada,
     tarefasDoDia,
     statusDoDia,
-    detalheRedes,
     carregando,
     buscarDia,
     limparSelecao,
