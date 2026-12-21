@@ -1,13 +1,77 @@
 # Configuração do Codex para este projeto (vale quando o projeto é confiável).
-# Autonomia: comandos e edições rodam sem pedir dentro do sandbox (escrita só no workspace e no /tmp).
-# O Codex pede aprovação só para sair do sandbox; o guard.sh (hooks.json) continua bloqueando o que é perigoso.
-# Rede desligada no sandbox: instalar pacotes, git fetch/push e gh pedem aprovação. Para liberar (o Codex não
-# filtra domínio no projeto, então qualquer comando passa a alcançar a internet): network_access = true.
+# Autonomia: comandos e edições rodam sem pedir dentro do perfil "harness" abaixo. O que precisar sair dele passa
+# pelas regras de .codex/rules/harness.rules (liberadas) ou pelo revisor automático do Codex (approvals_reviewer);
+# para você mesmo aprovar cada pedido, troque por approvals_reviewer = "user".
+# O guard.sh (hooks.json) confere tudo antes, dentro ou fora do sandbox: push na main, deploy e segredos seguem bloqueados.
+# Não acrescente sandbox_mode nem [sandbox_workspace_write]: com eles o Codex ignora o perfil e volta a deixar o
+# .git somente leitura (todo git add e git commit pediria aprovação).
 approval_policy = "on-request"
-sandbox_mode = "workspace-write"
+approvals_reviewer = "auto_review"
+default_permissions = "harness"
 
-[sandbox_workspace_write]
-network_access = false
+# Sem o proxy, a lista de domínios do perfil não restringe nada.
+[features]
+network_proxy = true
+
+[permissions.harness]
+description = "Projeto e .git com escrita, rede só para registries, GitHub e localhost, credenciais ocultas."
+extends = ":workspace"
+
+[permissions.harness.filesystem]
+"~/.npm" = "write"
+"~/.cache" = "write"
+"~/.local/share/pnpm" = "write"
+"~/.pnpm-store" = "write"
+"~/.yarn" = "write"
+"~/.bun/install/cache" = "write"
+"~/.gradle" = "write"
+"~/.m2" = "write"
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.aws" = "deny"
+"~/.azure" = "deny"
+"~/.kube" = "deny"
+"~/.config/gcloud" = "deny"
+"~/.config/gh" = "deny"
+"~/.config/configstore/firebase-tools.json" = "deny"
+"~/.docker/config.json" = "deny"
+"~/.netrc" = "deny"
+"~/.git-credentials" = "deny"
+
+# .git/hooks e .git/config ficam só leitura: o que for escrito ali roda depois fora do sandbox, com as suas credenciais.
+# Glob aqui só aceita "deny"; por isso os .env são listados pelo nome e o .env.example continua legível.
+[permissions.harness.filesystem.":workspace_roots"]
+".git" = "write"
+".git/hooks" = "read"
+".git/config" = "read"
+".agents" = "write"
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.*.local" = "deny"
+"**/.env.development" = "deny"
+"**/.env.staging" = "deny"
+"**/.env.production" = "deny"
+
+[permissions.harness.network]
+enabled = true
+
+# Domínio que o projeto usa sempre (registry privado, repositório do Gradle): acrescente aqui.
+[permissions.harness.network.domains]
+"registry.npmjs.org" = "allow"
+"*.npmjs.org" = "allow"
+"registry.yarnpkg.com" = "allow"
+"pypi.org" = "allow"
+"files.pythonhosted.org" = "allow"
+"repo.maven.apache.org" = "allow"
+"repo1.maven.org" = "allow"
+"plugins.gradle.org" = "allow"
+"services.gradle.org" = "allow"
+"dl.google.com" = "allow"
+"github.com" = "allow"
+"*.github.com" = "allow"
+"*.githubusercontent.com" = "allow"
+"localhost" = "allow"
+"127.0.0.1" = "allow"
 
 # Subagentes: no máximo 3 em paralelo e sem subagente criando subagente (controle de custo).
 [agents]

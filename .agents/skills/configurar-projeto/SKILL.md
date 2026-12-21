@@ -54,8 +54,8 @@ Preencha "Arquivo de tokens no código" e a seção "Kit no código" com os cami
 - **Meça:** `bash scripts/harness/trilha.sh --cobertura` antes e depois. Acima de 30% (o script avisa), a trilha deixou de separar o que é risco: cadastro comum e tela sem regra sensível saem, mesmo que pareçam importantes. Confira um caso com `bash scripts/harness/trilha.sh` numa mudança simulada.
 - **Protegidos:** proponha só o que de fato não deve ser editado por agente (testes de referência com valor de fonte externa, migrations já aplicadas em produção, arquivos gerados). Na dúvida, não proteja: arquivo protegido demais vira atrito.
 
-## 7. Domínios do sandbox (só se existe `.claude/settings.json`)
-Os domínios que install, build e testes usam e que não estão em `sandbox.network.allowedDomains`: o registry do `.npmrc`/`.yarnrc.yml`, os repositórios do `settings.gradle*`/`build.gradle*`, o `index-url` do pip ou do `pyproject.toml`. Só domínio escrito num desses arquivos; não invente. Proponha junto com as outras mudanças de proteção. No Codex a rede é desligada por padrão: só cite os domínios no retorno.
+## 7. Domínios do sandbox
+Os domínios que install, build e testes usam e que não estão em `sandbox.network.allowedDomains` do `.claude/settings.json` nem em `[permissions.harness.network.domains]` do `.codex/config.toml` (os que existirem no projeto): o registry do `.npmrc`/`.yarnrc.yml`, os repositórios do `settings.gradle*`/`build.gradle*`, o `index-url` do pip ou do `pyproject.toml`. Só domínio escrito num desses arquivos; não invente. Proponha junto com as outras mudanças de proteção. O agente do Codex não grava em `.codex/`: rodando nele, cite as linhas no retorno para o responsável colar.
 
 ## 8. Especificação no claude.ai
 A skill `especificar` roda numa sessão do claude.ai sobre o repositório no GitHub, lendo as skills da `main`.
