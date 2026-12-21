@@ -32,3 +32,22 @@
 - **A5:** a navegação real até a divulgação está em `src/navigation/Entrada.integracao.test.tsx`. `src/screens/Feature001Medicao.test.tsx` usa uma stack de teste com divulgação e Home reais para provar gravação, retorno do Android simulado e coleta. A mesma suíte prova eventos e troca de sessão pela Home. Dois casos opcionais ligaram a Home aos emuladores Auth e Firestore por um adaptador HTTP de teste, com e sem consentimento de B, e confirmaram o isolamento dos documentos de A. A cobertura adicionada é evidência de integração, acompanhada dos testes vermelhos de comportamento de A1 a A3.
 
 Para repetir o CT-08 em ambiente local, inicie `firebase emulators:start --only auth,firestore --project demo-rootora-001 --config firebase.ct08.json` e execute `ROOTORA_TEST_FIREBASE=1 npm test -- --runInBand --runTestsByPath src/screens/Feature001Medicao.test.tsx -t 'Auth e documentos'`. Os dois casos passaram contra os emuladores com as regras do repositório.
+
+## Rodada 2 — 2026-12-21
+
+- **Tipo:** confirmação independente da rodada de correção, trilha crítica.
+- **Commit:** `84add2a` · **Rodada anterior:** `32db5e9` · **Base:** `9bb31ea` (`origin/main`).
+- **Verificação:** `bash scripts/harness/check.sh completo` verde com 118 suítes Jest e 1.122 testes. Os dois casos opcionais do CT-08 passaram em Auth/Firestore emulados, por meio do adaptador HTTP de teste.
+- **Veredito:** **BLOQUEADO**.
+
+### Confirmação dos achados
+
+1. **A1 CORRIGIDO** — os três caminhos indicados tratam as falhas sem envio ao Crashlytics. Os testes verificam a ausência do envio nos pontos anteriormente afetados.
+2. **A2 CORRIGIDO** — voltar a Hoje dispara a coleta em foco. Uma coleta já iniciada para o mesmo UID termina antes de a nova começar, e as verificações de sessão e autorização continuam antes da escrita.
+3. **A3 PENDENTE [SPEC]** — em `src/hooks/useAcessoUso.ts:20`, a checagem inicial e as checagens de retorno compartilham o mesmo indicador de carregamento. Uma resposta anterior com acesso desligado pode terminar enquanto a consulta atual ainda aguarda, limpar o indicador e fazer a divulgação anunciar a recusa antes do resultado atual (`src/screens/perfil/DivulgacaoAcessoUsoScreen.tsx:52`). A ponte também pode rejeitar a consulta em `android/app/src/main/java/com/luxthorapps/rootora/RootoraUsoAppsModule.kt:38` sem tratamento no hook. O teste `src/screens/perfil/DivulgacaoAcessoUsoScreen.test.tsx:95` fixa o indicador e não reproduz essas condições. Associar o estado à consulta mais recente, tratar a falha localmente e provar a ordem de respostas com a tela e o hook reais (CA-05 e CT-06).
+4. **A4 CORRIGIDO** — o QA confirmou as provas integradas de onboarding até Perfil, dos dois caminhos de foco até a gravação e de Progresso com reflexão, detalhe e desafio legado (CT-02 a CT-04).
+5. **A5 PENDENTE [SPEC]** — `src/screens/Feature001Medicao.test.tsx:39` fixa `useIsFocused` em verdadeiro. O CT-06 em `:303` usa uma stack de teste que monta Hoje ao sair da divulgação, sem provar o retorno pela navegação real para uma Home já montada. No CT-07 em `:141`, a espera por uma chamada a `temAcessoUso` pode aproveitar uma chamada anterior ao retorno e encerrar antes de a revogação ser verificada. Exercitar a mudança real de aba mantendo a Home montada e aguardar uma verificação exclusiva do retorno.
+
+- **Conformidade:** QA confirmou os CT-02 a CT-08. Pendem as provas descritas nos CT-06 e CT-07. Os ensaios físicos seguem para o beta 026.
+- **Risco:** QA crítico examinou 7 arquivos e 73 linhas de produção/configuração no diff da correção, além dos testes, e confirmou A1 e A2. A3 permanece pendente.
+- **Aceite e PR:** aguardam a decisão do responsável sobre os bloqueantes pendentes após a confirmação.
