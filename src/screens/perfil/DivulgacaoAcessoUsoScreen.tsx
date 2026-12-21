@@ -22,7 +22,7 @@ export function DivulgacaoAcessoUsoScreen({
   onVoltar,
 }: DivulgacaoAcessoUsoScreenProps) {
   const { permitir } = useConsentimentoAcessoUso(uid);
-  const { concedido, carregando } = useAcessoUso();
+  const { concedido, carregando, falha } = useAcessoUso();
   const [abriuConfiguracoes, setAbriuConfiguracoes] = useState(false);
   const [voltou, setVoltou] = useState(false);
   const enviando = useRef(false);
@@ -49,7 +49,7 @@ export function DivulgacaoAcessoUsoScreen({
     } finally { enviando.current = false; }
   };
 
-  const semPermissao = voltou && !carregando && !concedido;
+  const semPermissao = voltou && !carregando && !falha && !concedido;
 
   return (
     <SafeAreaView style={styles.container}>

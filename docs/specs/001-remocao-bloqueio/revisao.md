@@ -51,3 +51,9 @@ Para repetir o CT-08 em ambiente local, inicie `firebase emulators:start --only 
 - **Conformidade:** QA confirmou os CT-02 a CT-08. Pendem as provas descritas nos CT-06 e CT-07. Os ensaios físicos seguem para o beta 026.
 - **Risco:** QA crítico examinou 7 arquivos e 73 linhas de produção/configuração no diff da correção, além dos testes, e confirmou A1 e A2. A3 permanece pendente.
 - **Aceite e PR:** aguardam a decisão do responsável sobre os bloqueantes pendentes após a confirmação.
+
+### Correções autorizadas após a rodada 2
+
+- **Decisão do responsável em 2026-12-21:** corrigir A3 e A5 e executar novamente a revisão independente.
+- **A3:** somente a consulta de permissão mais recente pode atualizar a divulgação. Uma rejeição encerra a verificação sem apresentar o aviso de recusa, e o próximo retorno ao app pode consultar a ponte novamente. Em `src/screens/perfil/DivulgacaoAcessoUso.integracao.test.tsx:14`, vermelho antes da correção: a resposta antiga encerrou o carregamento, e a tela apresentou o aviso enquanto a resposta mais recente ainda estava pendente. A suíte passa pela tela e pelo hook reais e cobre também falha e recuperação da ponte.
+- **A5:** o CT-06 percorre a navegação de produção em `src/navigation/Entrada.integracao.test.tsx:50`. A coleta permanece parada em Perfil após a concessão e grava os agregados ao retornar a Hoje já montada. Vermelho por perturbação do foco: esperava zero leituras em Perfil e recebeu uma. O CT-07 em `src/screens/Feature001Medicao.test.tsx:136` zera a contagem antes do retorno e aguarda a consulta da revogação. Vermelho por perturbação da permissão de retorno: esperava zero leituras e recebeu uma.

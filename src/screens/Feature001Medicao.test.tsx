@@ -2,16 +2,11 @@ import React, { createRef } from 'react';
 import { AppState, View } from 'react-native';
 import {
   render as rtlRender,
-  screen,
-  fireEvent,
   waitFor,
   act,
 } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { HomeScreen } from './HomeScreen';
-import { DivulgacaoAcessoUsoScreen } from './perfil/DivulgacaoAcessoUsoScreen';
 import { hojeISOLocal, paraISOLocal } from '../domain/data';
 
 // TaskItem monta TaskActionsSheet (long-press), que lê useSafeAreaInsets
@@ -36,7 +31,7 @@ function render(ui: React.ReactElement) {
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useIsFocused: () => true,
+  useIsFocused: jest.fn(() => true),
 }));
 
 jest.mock('../utils/taskFeedbackMessages');
@@ -61,8 +56,8 @@ jest.mock('../native/UsoApps');
 jest.mock('../services/crashlytics');
 jest.mock('../hooks/useToast', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 const { getCurrentUser } = require('../services/auth');
-const { buscarUsuario, gravarUsoAppsNoDia, registrarConsentimentoAcessoUso } = require('../services/firestore');
-const { temAcessoUso, lerEventosUso, abrirConfiguracoesAcessoUso } = require('../native/UsoApps');
+const { buscarUsuario, gravarUsoAppsNoDia } = require('../services/firestore');
+const { temAcessoUso, lerEventosUso } = require('../native/UsoApps');
 
 // useFeatureTour usa useNavigation/useFocusEffect (precisaria de um
 // NavigationContainer, que este arquivo não monta) — mockado e inativo por
@@ -148,6 +143,7 @@ describe('Medição na Home', () => {
     await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalled());
     lerEventosUso.mockClear();
     gravarUsoAppsNoDia.mockClear();
+    temAcessoUso.mockClear();
     temAcessoUso.mockResolvedValue(false);
     await act(async () => { handlers.forEach(handler => handler('active')); });
     await waitFor(() => expect(temAcessoUso).toHaveBeenCalled());
@@ -299,46 +295,5 @@ describe('Medição na Home', () => {
       },
     );
   }
-
-  it('CT-06: concede na divulgação e retorna a Hoje com coleta autorizada', async () => {
-    const Stack = createNativeStackNavigator();
-    function Jornada() {
-      return (
-        <NavigationContainer>
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="Divulgacao">
-              {({ navigation }) => (
-                <DivulgacaoAcessoUsoScreen uid="uid-teste" onVoltar={() => navigation.navigate('Hoje')} />
-              )}
-            </Stack.Screen>
-            <Stack.Screen name="Hoje">{() => <HomeScreen {...PROPS_PADRAO} />}</Stack.Screen>
-          </Stack.Navigator>
-        </NavigationContainer>
-      );
-    }
-    const eventosApp: Array<(estado: string) => void> = [];
-    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_evento: string, handler: (estado: string) => void) => {
-      eventosApp.push(handler);
-      return { remove: jest.fn() };
-    }) as never);
-    let consentimentoAcessoUso: string | null = null;
-    buscarUsuario.mockImplementation(async () => ({ consentimentoAcessoUso }));
-    registrarConsentimentoAcessoUso.mockImplementation(async (_uid: string, data: string) => {
-      consentimentoAcessoUso = data;
-    });
-    temAcessoUso.mockResolvedValue(false);
-    await render(<Jornada />);
-    await fireEvent.press(screen.getByText('Permitir acesso de uso'));
-    expect(registrarConsentimentoAcessoUso).toHaveBeenCalledWith('uid-teste', expect.any(String));
-    expect(abrirConfiguracoesAcessoUso).toHaveBeenCalled();
-    expect(registrarConsentimentoAcessoUso.mock.invocationCallOrder[0]).toBeLessThan(abrirConfiguracoesAcessoUso.mock.invocationCallOrder[0]);
-    temAcessoUso.mockResolvedValue(true);
-    await act(async () => { eventosApp.forEach(handler => handler('active')); });
-    expect(screen.queryByText('O acesso de uso está desligado. Você pode continuar usando o Rootora.')).toBeNull();
-    expect(lerEventosUso).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByText('Agora não'));
-    await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalled());
-    expect(gravarUsoAppsNoDia.mock.calls[0][0]).toBe('uid-teste');
-  });
 
 });

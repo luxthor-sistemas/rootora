@@ -2,6 +2,7 @@ import React from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { RootNavigator } from './RootNavigator';
+import { hojeISOLocal, paraISOLocal } from '../domain/data';
 
 jest.mock('../hooks/useTutorialStatus');
 jest.mock('../hooks/useAuth');
@@ -13,7 +14,7 @@ jest.mock('../hooks/useReturnAfterPause');
 jest.mock('../hooks/useDailyTasks');
 jest.mock('../hooks/useRotina');
 jest.mock('../hooks/useFeatureTour');
-jest.mock('../hooks/useColetaUsoApps');
+jest.mock('../services/auth');
 jest.mock('../hooks/usePerfil');
 jest.mock('../hooks/useAccountDeletion');
 jest.mock('../hooks/useAcessoUso');
@@ -39,8 +40,14 @@ const { useAcessoUso } = require('../hooks/useAcessoUso');
 const { useToast } = require('../hooks/useToast');
 const firestore = require('../services/firestore');
 const usoApps = require('../native/UsoApps');
+const authService = require('../services/auth');
 
-it.each([false, true])('CT-02 e CT-05: onboarding e divulgação com priming %s', async priming => {
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+});
+
+it.each([false, true])('CT-02, CT-05 e CT-06: onboarding e divulgação com priming %s', async priming => {
   useTutorialStatus.mockReturnValue({ carregando: false, tutorialVisto: true });
   useAuth.mockReturnValue({ carregando: false, user: { uid: 'uid-teste' } });
   useOnboardingStatus.mockImplementation(() => {
@@ -60,12 +67,25 @@ it.each([false, true])('CT-02 e CT-05: onboarding e divulgação com priming %s'
   useAccountDeletion.mockReturnValue({ carregando: false });
   useAcessoUso.mockImplementation(jest.requireActual('../hooks/useAcessoUso').useAcessoUso);
   usoApps.temAcessoUso.mockResolvedValue(false);
+  authService.getCurrentUser.mockReturnValue({ uid: 'uid-teste' });
+  const agora = new Date();
+  const ontem = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 1, 12);
+  const inicio = ontem.getTime();
+  const inicioJanela = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - 6);
+  const eventos = [
+    { pacote: 'com.instagram.android', classe: 'Main', tipo: 'primeiro_plano', ts: inicio },
+    { pacote: 'com.instagram.android', classe: 'Main', tipo: 'segundo_plano', ts: inicio + 30_000 },
+    { pacote: 'com.exemplo.fora.da.lista', classe: 'Main', tipo: 'primeiro_plano', ts: inicio + 60_000 },
+    { pacote: 'com.exemplo.fora.da.lista', classe: 'Main', tipo: 'segundo_plano', ts: inicio + 90_000 },
+  ];
+  usoApps.lerEventosUso.mockResolvedValue(eventos);
+  firestore.gravarUsoAppsNoDia.mockResolvedValue(undefined);
   const showToast = jest.fn();
   useToast.mockReturnValue({ showToast });
   const ouvintes: Array<(estado: AppStateStatus) => void> = [];
-  const assinatura = jest.spyOn(AppState, 'addEventListener').mockImplementation((_evento, ouvinte) => {
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_evento, ouvinte) => {
     ouvintes.push(ouvinte);
-    return { remove: jest.fn() };
+    return { remove: () => { const indice = ouvintes.indexOf(ouvinte); if (indice >= 0) { ouvintes.splice(indice, 1); } } };
   });
   firestore.buscarUsuario.mockResolvedValue({ nome: '', focoProcrastinacao: 'estudos', tempoTelaEstimado: 4, porqueTexto: 'Quero estudar' });
   firestore.marcarOnboardingConcluido.mockResolvedValue(undefined);
@@ -90,19 +110,41 @@ it.each([false, true])('CT-02 e CT-05: onboarding e divulgação com priming %s'
   await fireEvent.press(screen.getByText('Permitir acesso de uso'));
   await waitFor(() => expect(showToast).toHaveBeenCalledWith('Não conseguimos registrar seu consentimento agora. Tente de novo.'));
   expect(usoApps.abrirConfiguracoesAcessoUso).not.toHaveBeenCalled();
-  firestore.registrarConsentimentoAcessoUso.mockResolvedValueOnce(undefined);
-  await fireEvent.press(screen.getByText('Permitir acesso de uso'));
+  let concluirRegistro = () => {};
+  firestore.registrarConsentimentoAcessoUso.mockReturnValueOnce(new Promise<void>(resolve => {
+    concluirRegistro = resolve;
+  }));
+  const concluirClique = fireEvent.press(screen.getByText('Permitir acesso de uso'));
+  try {
+    expect(firestore.registrarConsentimentoAcessoUso).toHaveBeenLastCalledWith('uid-teste', hojeISOLocal());
+    expect(usoApps.abrirConfiguracoesAcessoUso).not.toHaveBeenCalled();
+  } finally {
+    concluirRegistro();
+    await concluirClique;
+  }
   expect(usoApps.abrirConfiguracoesAcessoUso).toHaveBeenCalledTimes(1);
   await act(async () => { ouvintes.forEach(ouvinte => ouvinte('active')); });
   await waitFor(() => expect(screen.getByText('O acesso de uso está desligado. Você pode continuar usando o Rootora.')).toBeTruthy());
   expect(screen.getByText('Medir seu tempo nas redes')).toBeTruthy();
   expect(usoApps.lerEventosUso).not.toHaveBeenCalled();
   useRotina.mockReturnValue({ carregando: false, rotina: { confirmadoEm: '2026-09-01', dormirEstimado: '23:00', acordarEstimado: '07:00' }, consentimentoAcessoUso: false, mostrarConfirmacao: false, perguntarAlternativa: false });
+  firestore.registrarConsentimentoAcessoUso.mockImplementationOnce(async (_uid: string, data: string) => {
+    firestore.buscarUsuario.mockResolvedValue({ consentimentoAcessoUso: data });
+  });
+  await fireEvent.press(screen.getByText('Permitir acesso de uso'));
+  expect(usoApps.abrirConfiguracoesAcessoUso).toHaveBeenCalledTimes(2);
   usoApps.temAcessoUso.mockResolvedValue(true);
   await act(async () => { ouvintes.forEach(ouvinte => ouvinte('active')); });
+  expect(screen.queryByText('O acesso de uso está desligado. Você pode continuar usando o Rootora.')).toBeNull();
+  expect(usoApps.lerEventosUso).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText('Agora não'));
   await waitFor(() => expect(screen.getByText('Medir tempo nas redes')).toBeTruthy());
   expect(screen.getByText('AUTOMÁTICO')).toBeTruthy();
-  assinatura.mockRestore();
-  jest.clearAllMocks();
+  await fireEvent.press(screen.getByLabelText('Hoje, tab, 1 of 3'));
+  await waitFor(() => expect(firestore.gravarUsoAppsNoDia).toHaveBeenCalled());
+  expect(usoApps.lerEventosUso).toHaveBeenCalledWith(inicioJanela.getTime(), expect.any(Number));
+  expect(firestore.gravarUsoAppsNoDia).toHaveBeenCalledWith(
+    'uid-teste', paraISOLocal(ontem), { 'com.instagram.android': { segundos: 30, aberturas: 1 } },
+    expect.any(Object),
+  );
 });
