@@ -128,7 +128,7 @@ retomar ─▶ status
 - **Comandos:** o bloco "Para iniciar" (`claude "/iniciar-feature 004-convites"`) · `/especificar 005-relatorio ...` (feature sem documento do cliente) · `/iniciar-feature ~/Downloads/spec.md` · `/implementar todas` · `/revisar` · `/ajuste-rapido ...` · `/status`.
 - **Contexto:** `/clear` entre fatias commitadas e `/compact` no meio de uma fatia longa. A barra de status avisa acima de 100 mil tokens.
 - **Modelo da sessão:** Sonnet (`/model sonnet`). Arquiteto, QA crítico e revisor de spec rodam em Opus por conta própria.
-- **Autonomia:** edições são aceitas e comandos rodam no sandbox sem pedir (veja com `/sandbox`). Pedem sua confirmação: domínio de rede fora da lista, comando fora do sandbox não liberado, e o que o guard marca (dependência nova, git que descarta trabalho, configuração do harness).
+- **Autonomia:** ponha `"permissions": {"defaultMode": "auto"}` em `~/.claude/settings.json` (uma vez, vale para todos os projetos; o projeto não consegue ligar esse modo). Comandos rodam no sandbox sem pedir (veja com `/sandbox`). Pedem sua confirmação: domínio de rede fora da lista, comando fora do sandbox não liberado, e o que o guard marca (dependência nova, git que descarta trabalho, configuração do harness).
 - **Perguntas** do agente chegam como opções clicáveis.
 - **Regras:** `CLAUDE.md`. Edite as seções do projeto; não mexa no bloco entre os marcadores `harness:ferramenta`.
 
@@ -137,7 +137,7 @@ retomar ─▶ status
 - **Comandos:** o bloco "Para iniciar" (`codex '$iniciar-feature 004-convites'`) · `$especificar 005-relatorio ...` (feature sem documento do cliente) · `$iniciar-feature ~/Downloads/spec.md` · `$implementar todas` · `$revisar` · `$ajuste-rapido ...` · `$status`. Pedir em linguagem natural também funciona.
 - **Contexto:** `/new` entre fatias commitadas e `/compact` no meio de uma fatia longa.
 - **Modelo da sessão:** `gpt-6.1-terra` (`/model`). Arquiteto, QA crítico e revisor de spec rodam em `gpt-6.2-sol` por conta própria.
-- **Autonomia:** sandbox `workspace-write` com aprovação `on-request` (`.codex/config.toml`). Roda sem pedir dentro do workspace; pede para usar a rede (instalar pacote, push, `gh`). O que o guard marcaria como confirmação, no Codex é bloqueado: faça você.
+- **Autonomia:** perfil de permissão `harness` (`.codex/config.toml`): escrita no projeto, no `.git` e nos caches de pacote, rede só para registries, GitHub e localhost, credenciais ocultas. Commit, testes e instalação do lockfile rodam sem pedir; push da branch, `git fetch` e `gh pr` saem pelas regras de `.codex/rules/harness.rules`; o que sobrar vai para o revisor automático do Codex (`approvals_reviewer`; use `"user"` para aprovar você mesmo). O perfil é um recurso beta do Codex. Não abra com `--sandbox` nem acrescente `sandbox_mode`: o perfil deixa de valer. Exceção: em git worktree o perfil não sobe; ali abra com `codex --sandbox workspace-write` (commit volta a passar pelo revisor). O que o guard marcaria como confirmação, no Codex é bloqueado: faça você.
 - **Perguntas** do agente chegam como opções numeradas: responda com o número.
 - **Regras:** `AGENTS.md`. Mesma regra do bloco gerenciado.
 - **Atenção:** se a verificação de fim de turno não estiver ativa na sua versão, o agente roda `check.sh` antes de concluir, porque a regra 8 exige.
@@ -160,7 +160,9 @@ retomar ─▶ status
 | A verificação falha no fim do turno | Ela bloqueia até 3 vezes por sessão e não repete o mesmo erro: depois do primeiro aviso, só lembra. Log em `.harness/ultimo-check.log`. |
 | A verificação é lenta | Peça `configurar-projeto`: ele cria um script `check` que roda só os testes ligados aos arquivos alterados. |
 | Comando falha no sandbox (Claude Code) | Domínio que o projeto usa sempre (registry privado, API de teste): acrescente em `sandbox.network.allowedDomains` do `.claude/settings.json`. Pasta fora do projeto: `sandbox.filesystem.allowWrite`. Linux sem `bubblewrap`/`socat`: os comandos rodam fora do sandbox e voltam a pedir autorização. |
-| Codex pede aprovação para toda instalação ou push | É a rede desligada no sandbox. Para liberar: `network_access = true` em `[sandbox_workspace_write]` do `.codex/config.toml` (o Codex não filtra domínio no projeto: qualquer comando passa a alcançar a internet). |
+| Codex pede aprovação para commit ou push | O perfil não está ativo: confira em `/status`. Causas: projeto não confiável, `sandbox_mode` em algum `config.toml` (inclusive `~/.codex/config.toml`) ou sessão aberta com `--sandbox`. |
+| Comando sem rede no Codex | Domínio que o projeto usa sempre: acrescente em `[permissions.harness.network.domains]` do `.codex/config.toml`. Emulador ou servidor local: suba e teste no mesmo comando. |
+| O guard diz que o destino do push não está claro | O agente deve escrever o nome da branch: `git push origin feat/nome`. Push na `main` é só seu: rode você no terminal. |
 | Desligar a verificação por um momento | `HARNESS_SEM_VERIFICAR=1 claude` (ou `codex`). |
 | O `check.sh` não roda o que o projeto precisa | Crie `scripts/check.local.sh`; ele substitui a detecção automática. |
 | O guard bloqueou ou pediu algo e você quer entender o padrão | `bash scripts/harness/auditoria.sh tudo`: os pedidos e bloqueios aparecem com o motivo. Pedido frequente e sempre aprovado é sinal para ajustar a regra. |

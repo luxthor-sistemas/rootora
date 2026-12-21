@@ -1,0 +1,39 @@
+# Comandos que rodam fora do sandbox sem pedir aprovação, porque usam a sua credencial do GitHub (que o sandbox esconde).
+# O guard.sh confere cada um antes: push na main, push forçado e merge de PR continuam bloqueados.
+# Arquivo do harness: a reinstalação o sobrescreve. Regra do projeto vai em outro arquivo desta pasta.
+# Só valem para o comando sozinho ou encadeado com && ; | sem redirecionamento, variável ou $(...).
+
+prefix_rule(
+    pattern = ["git", "fetch", "origin"],
+    decision = "allow",
+    match = ["git fetch origin", "git fetch origin main"],
+    not_match = ["git fetch /tmp/outro"],
+)
+prefix_rule(
+    pattern = ["git", "pull", "--ff-only"],
+    decision = "allow",
+    match = ["git pull --ff-only", "git pull --ff-only origin main"],
+    not_match = ["git pull --rebase"],
+)
+prefix_rule(
+    pattern = ["git", "push", "origin"],
+    decision = "allow",
+    match = ["git push origin feat/001-x"],
+    not_match = ["git push --force origin feat/001-x"],
+)
+prefix_rule(
+    pattern = ["git", "push", ["-u", "--set-upstream"], "origin"],
+    decision = "allow",
+    match = ["git push -u origin feat/001-x"],
+)
+prefix_rule(
+    pattern = ["gh", "pr", ["create", "view", "list", "diff", "checks"]],
+    decision = "allow",
+    match = ["gh pr create --fill", "gh pr checks 12"],
+    not_match = ["gh pr merge 12"],
+)
+prefix_rule(
+    pattern = ["gh", "run", ["list", "view"]],
+    decision = "allow",
+    match = ["gh run view 123 --log-failed"],
+)

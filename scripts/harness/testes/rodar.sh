@@ -37,8 +37,13 @@ if [ "$codex" -eq 1 ]; then
   jq empty "$raiz/.codex/hooks.json" 2>/dev/null || erro ".codex/hooks.json ausente ou inválido"
   tem_hook "$raiz/.codex/hooks.json" PreToolUse scripts/harness/guard.sh || erro ".codex/hooks.json sem o hook do guard (reinstale o harness)"
   tem_hook "$raiz/.codex/hooks.json" PostToolUse scripts/harness/auditar.sh || aviso ".codex/hooks.json sem o hook de auditoria: nada é registrado"
-  grep -Eq '^sandbox_mode[[:space:]]*=' "$raiz/.codex/config.toml" 2>/dev/null \
-    || aviso ".codex/config.toml sem sandbox_mode: o Codex usa o padrão da sua configuração pessoal"
+  cfg="$raiz/.codex/config.toml"
+  if grep -Eq '^(sandbox_mode[[:space:]]*=|\[sandbox_workspace_write\])' "$cfg" 2>/dev/null; then
+    aviso ".codex/config.toml com sandbox_mode: o Codex ignora o perfil de permissão, o .git fica somente leitura e todo commit pede aprovação"
+  elif ! grep -Eq '^default_permissions[[:space:]]*=' "$cfg" 2>/dev/null; then
+    aviso ".codex/config.toml sem default_permissions: o Codex usa o padrão da sua configuração pessoal"
+  fi
+  [ -f "$raiz/.codex/rules/harness.rules" ] || aviso "falta .codex/rules/harness.rules: git push, git fetch e gh pedem aprovação no Codex (reinstale)"
   [ -f "$raiz/.agents/skills/implementar/SKILL.md" ] || erro ".agents/skills não tem as skills (reinstale)"
   python3 -c "import tomllib,sys; [tomllib.load(open(f,'rb')) for f in sys.argv[1:]]" \
     "$raiz/.codex/config.toml" "$raiz"/.codex/agents/*.toml || erro "TOML inválido em .codex/"

@@ -104,6 +104,7 @@ autoprotegidos=(
   .claude/settings.local.json
   .codex/hooks.json
   .codex/config.toml
+  .codex/rules/
   scripts/harness/
   scripts/check.local.sh
   .agents/protegidos.txt
@@ -209,6 +210,39 @@ esac
 # ---------- Shell ----------
 cmd=$(jq -r '.tool_input.command // .tool_input.cmd // "" | if type=="array" then join(" ") else . end' <<<"$input")
 [ -z "$cmd" ] && exit 0
+cmd_original="$cmd"
+
+# Texto entre aspas é argumento, não comando: `grep -E 'a|rm -rf x' arquivo` só lê. Dentro das aspas, espaço vira \001
+# e operador do shell vira \002, e as regras abaixo não o confundem com um comando. Fica como está quando o texto pode
+# ser executado ($(...), sh -c, eval, ssh, emulators:exec...) ou quando não dá para separar as aspas com segurança
+# (heredoc, comentário, aspas sem par).
+executa_texto='(^|[;&|({`[:space:]/])((ba|z|da|k)?sh([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[a-zA-Z]*c|(python[0-9.]*|node|perl|ruby|php)([[:space:]]+-[^[:space:]]+)*[[:space:]]+-[a-zA-Z]*[cerp]|eval|ssh|su|watch|parallel|concurrently|trap|tmux|screen)([[:space:]]|$)|:exec([[:space:]]|$)|[[:space:]](--exec|--call|-x|-c)[=[:space:]]|\|[[:space:]]*(xargs|(ba|z|da|k)?sh)([[:space:]]|$)|<<|<\(|(^|[[:space:]])#'
+neutralizar_aspas() {
+  awk '
+    { s = s (NR > 1 ? "\n" : "") $0 }
+    END {
+      n = length(s); q = ""; fora = ""; dentro = ""
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (q == "") {
+          if (c == "\\") { fora = fora c substr(s, ++i, 1); continue }
+          fora = fora c
+          if (c == "\"" || c == "\047") { q = c; dentro = "" }
+          continue
+        }
+        if (c == "\\" && q == "\"") { dentro = dentro c substr(s, ++i, 1); continue }
+        if (c != q) { dentro = dentro c; continue }
+        if (q == "\047" || (index(dentro, "$(") == 0 && index(dentro, "`") == 0)) {
+          gsub(/[ \t\n]/, "\001", dentro); gsub(/[;&|<>(){}`]/, "\002", dentro)
+        }
+        fora = fora dentro c; q = ""
+      }
+      if (q != "") printf "%s", s; else printf "%s", fora
+    }'
+}
+if [[ "$cmd" == *[\"\']* ]] && ! grep -Eq -- "$executa_texto" <<<"$cmd"; then
+  cmd=$(neutralizar_aspas <<<"$cmd")
+fi
 
 # Infra como código: só plan/validate/fmt localmente.
 if grep -Eq '(^|[;&|[:space:]])(tofu|terraform)([[:space:]][^;&|]*)?[[:space:]](apply|destroy|import)([[:space:]]|$)' <<<"$cmd" \
@@ -237,32 +271,71 @@ fi
 # git: opções globais (-C dir, -c chave=valor, --algo) antes do subcomando.
 git_re='git([[:space:]]+(-[cC][[:space:]]+[^[:space:]]+|--[^[:space:]]+))*[[:space:]]+'
 
-# git push: sem força, sem --all/--mirror, nunca na branch principal.
+# git push: sem força, sem --all/--mirror, nunca na branch principal. O destino precisa estar claro no próprio
+# comando: quando depende de variável ou de uma troca de branch no mesmo comando, bloqueia e pede o nome por extenso.
+principal_re='^(refs/)?(heads/)?(main|master)$'
 push_re="${git_re}push"
-if grep -Eq "$push_re" <<<"$cmd"; then
-  if grep -Eq '(--force|--force-with-lease|[[:space:]]-f([[:space:]]|$)|[[:space:]]\+[^[:space:]]+)' <<<"$cmd"; then
+if grep -Eq "${push_re}([[:space:];&|)]|\$)" <<<"$cmd"; then
+  if grep -Eq '(--force|--force-with-lease|[[:space:]]-[a-zA-Z]*f[a-zA-Z]*([[:space:]]|$)|[[:space:]]\+[^[:space:]]+)' <<<"$(grep -oE "${push_re}[^;&|]*" <<<"$cmd")"; then
     bloquear "push forçado não é permitido."
   fi
-  if grep -Eq "${push_re}[^;&|]*[[:space:]]--(all|mirror)([[:space:]]|$)" <<<"$cmd"; then
+  if grep -Eq "${push_re}[^;&|]*[[:space:]]--(all|branches|mirror)([[:space:]]|$)" <<<"$cmd"; then
     bloquear "push de todas as branches (--all, --mirror) não é permitido."
   fi
-  while read -r trecho; do
-    sem_aspas=${trecho//[\"\']/}
+  while IFS= read -r trecho; do
+    # Fecha-parêntese e crase de $(...) não fazem parte do nome da branch.
+    sem_aspas=${trecho//[\"\'\)\}]/}
+    [[ "$sem_aspas" == *'`' && "$sem_aspas" != *'`'*'`' ]] && sem_aspas=${sem_aspas%\`}
+    apaga=0; pular=0; posicionais=()
     read -ra args <<<"${sem_aspas#*push}"
     for arg in "${args[@]}"; do
-      if [[ "$arg" =~ ^([^:]*:)?(refs/heads/)?(main|master)$ ]]; then
-        bloquear "push direto na branch principal não é permitido; abra um PR."
+      if [ "$pular" = 1 ]; then pular=0; continue; fi
+      case "$arg" in
+        *'>'*|*'<'*) [[ "$arg" =~ [\<\>]$ ]] && pular=1 ;;
+        --delete|-d) apaga=1 ;;
+        -o|--push-option|--receive-pack|--exec|--repo) pular=1 ;;
+        -*) ;;
+        *) posicionais+=("$arg") ;;
+      esac
+    done
+    depende_da_atual=0
+    [ ${#posicionais[@]} -le 1 ] && depende_da_atual=1
+    for arg in "${posicionais[@]:1}"; do
+      destino="${arg##*:}"
+      if [[ "$arg" == *['$`*']* || "$arg" == ":" ]]; then
+        bloquear "o destino do push não está claro ('$arg'); escreva o nome da branch: git push origin feat/nome."
       fi
+      [[ "$destino" =~ $principal_re ]] && bloquear "push direto na branch principal não é permitido; abra um PR."
+      [[ "$arg" == HEAD || "$arg" == @ ]] && depende_da_atual=1
       [[ "$arg" == :?* ]] && perguntar "push que apaga a branch remota '${arg#:}'"
     done
+    [ "$apaga" = 1 ] && perguntar "push que apaga branch ou tag remota"
+    if [ "$depende_da_atual" = 1 ]; then
+      sai_do_projeto=0
+      while read -r _ pasta; do
+        pasta=${pasta//[\"\']/}
+        dentro_do_projeto "$(normalizar "$pasta")" || sai_do_projeto=1
+      done < <(grep -oE '(^|[;&|({[:space:]])(cd|pushd)[[:space:]]+[^;&|[:space:]]+' <<<"$cmd" | sed -E 's/^[^cp]+//')
+      if [ "$sai_do_projeto" = 1 ] || grep -Eq "${git_re}(switch|checkout|worktree|config|symbolic-ref)([[:space:]]|\$)|GIT_(DIR|WORK_TREE|CONFIG)|git[[:space:]]([^;&|]*[[:space:]])?(-[cC]|--git-dir|--work-tree)[=[:space:]][^;&|]*push" <<<"$cmd"; then
+        bloquear "o push depende da branch atual, que muda neste comando; escreva o nome da branch: git push origin feat/nome."
+      fi
+      pasta=$(jq -r '.tool_input.workdir // .cwd // ""' <<<"$input")
+      git -C "${pasta:-$root}" rev-parse --git-dir >/dev/null 2>&1 || pasta="$root"
+      pasta="${pasta:-$root}"
+      branch=$(git -C "$pasta" rev-parse --abbrev-ref HEAD 2>/dev/null)
+      [[ "$branch" =~ $principal_re ]] && bloquear "a branch atual é a principal; crie uma branch antes do push."
+      # Branch criada a partir de origin/main pode ter a main como destino (push.default = upstream).
+      destino=$(git -C "$pasta" rev-parse --abbrev-ref '@{push}' 2>/dev/null)
+      [[ "${destino#*/}" =~ $principal_re ]] && bloquear "esta branch envia para a principal; use git push origin $branch."
+    fi
   done < <(grep -oE "${push_re}([[:space:]]+[^;&|[:space:]]+)*" <<<"$cmd")
-  if grep -Eq "${push_re}[^;&|]*[[:space:]](--delete|-d)([[:space:]]|$)" <<<"$cmd"; then
-    perguntar "push que apaga branch ou tag remota"
-  fi
-  branch=$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null)
-  if [[ "$branch" == "main" || "$branch" == "master" ]]; then
-    bloquear "a branch atual é a principal; crie uma branch antes do push."
-  fi
+fi
+# Escrita na principal pela API do GitHub, sem passar pelo git.
+if grep -Eq 'gh[[:space:]]+api[[:space:]]' <<<"$cmd" \
+   && grep -Eq '(-X|--method)[=[:space:]]*["'\'']?(PUT|POST|PATCH|DELETE)|[[:space:]](-f|-F|--field|--raw-field|--input)[=[:space:]]' <<<"$cmd" \
+   && ! grep -Eq '(-X|--method)[=[:space:]]*["'\'']?GET' <<<"$cmd" \
+   && grep -Eq '/contents/|/git/refs/heads/(main|master)([^a-zA-Z0-9_/-]|$)|/merges([^a-zA-Z0-9_/-]|$)' <<<"$cmd"; then
+  bloquear "escrever no repositório pela API do GitHub não é permitido; faça commit na branch e abra um PR."
 fi
 
 # Merge de PR: só o responsável.
@@ -291,22 +364,22 @@ if grep -Eq '(^|[;&|[:space:]])(psql|pg_dump|pg_restore|mysql|mongosh|mongo)([[:
 fi
 
 # Segredos: .env, credenciais do usuário e tokens de CLIs autenticadas.
-if grep -Eq '(cat|less|more|head|tail|source|grep|rg|sed|awk|bat|cp|base64|xxd|strings)[[:space:]]+([^|;&]*[/[:space:]])?\.env([[:space:].]|$)' <<<"$cmd" \
-   && ! grep -Eq '\.env\.(example|sample|template)' <<<"$cmd"; then
+if grep -Eq '(cat|less|more|head|tail|source|grep|rg|sed|awk|bat|cp|base64|xxd|strings)[[:space:]]+([^|;&]*[/[:space:]])?\.env([[:space:]."'\'']|$)' <<<"$cmd_original" \
+   && ! grep -Eq '\.env\.(example|sample|template)' <<<"$cmd_original"; then
   bloquear "arquivos .env não podem ser lidos."
 fi
-if grep -Eq '(^|[;&|[:space:]])(printenv|env)([[:space:]]*($|[;&|]))' <<<"$cmd"; then
+if grep -Eq '(^|[;&|[:space:]])(printenv|env)([[:space:]]*($|[;&|]))' <<<"$cmd_original"; then
   bloquear "listar todas as variáveis de ambiente pode expor segredos; consulte só a variável necessária."
 fi
-if grep -Eq "$segredos_home" <<<"$cmd"; then
+if grep -Eq "$segredos_home" <<<"$cmd_original"; then
   bloquear "credenciais do usuário (chaves SSH, nuvem, registries) não podem ser lidas nem alteradas."
 fi
-if grep -Eq 'gh[[:space:]]+auth[[:space:]]+(token|status[^;&|]*(--show-token|[[:space:]]-t))' <<<"$cmd" \
-   || grep -Eq "${git_re}credential([[:space:]]|$)" <<<"$cmd" \
-   || grep -Eq 'gcloud[[:space:]]+auth[[:space:]]+([a-z-]+[[:space:]]+)?print-(access|identity)-token' <<<"$cmd" \
-   || grep -Eq 'aws[[:space:]]+(configure[[:space:]]+(get|export-credentials)|sts[[:space:]]+get-session-token)' <<<"$cmd" \
-   || grep -Eq '(^|[;&|[:space:]])security[[:space:]]+find-(generic|internet)-password' <<<"$cmd" \
-   || grep -Eq '(^|[;&|[:space:]])(npm[[:space:]]+token|firebase[[:space:]]+login:ci)([[:space:]]|$)' <<<"$cmd"; then
+if grep -Eq 'gh[[:space:]]+auth[[:space:]]+(token|status[^;&|]*(--show-token|[[:space:]]-t))' <<<"$cmd_original" \
+   || grep -Eq "${git_re}credential([[:space:]]|$)" <<<"$cmd_original" \
+   || grep -Eq 'gcloud[[:space:]]+auth[[:space:]]+([a-z-]+[[:space:]]+)?print-(access|identity)-token' <<<"$cmd_original" \
+   || grep -Eq 'aws[[:space:]]+(configure[[:space:]]+(get|export-credentials)|sts[[:space:]]+get-session-token)' <<<"$cmd_original" \
+   || grep -Eq '(^|[;&|[:space:]])security[[:space:]]+find-(generic|internet)-password' <<<"$cmd_original" \
+   || grep -Eq '(^|[;&|[:space:]])(npm[[:space:]]+token|firebase[[:space:]]+login:ci)([[:space:]]|$)' <<<"$cmd_original"; then
   bloquear "extrair token ou senha de CLI autenticada não é permitido."
 fi
 
@@ -385,7 +458,11 @@ if grep -Eq "${git_re}(commit|push|merge|rebase|am|cherry-pick)([[:space:]][^;&|
    || grep -Eq "${git_re}commit([[:space:]][^;&|]*)?[[:space:]]-[a-zA-Z]*n[a-zA-Z]*([[:space:]]|$)" <<<"$cmd"; then
   perguntar "--no-verify pula os hooks de verificação do git"
 fi
-if grep -Eiq 'core\.hookspath' <<<"$cmd"; then
+# Consultar (git config --get core.hooksPath) é livre; definir, remover ou passar por -c/ambiente pede confirmação.
+if grep -Eiq -- '-c[[:space:]]*["'\'']?core\.hookspath|GIT_CONFIG_[A-Z]+(_[0-9]+)?=["'\'']?core\.hookspath' <<<"$cmd" \
+   || grep -oEi "${git_re}config[^;&|]*core\.hookspath[^;&|]*" <<<"$cmd" \
+      | grep -Eiv '[[:space:]](--get|--get-all|--get-regexp|get|--list|-l)[[:space:]]' \
+      | grep -Eiq '[[:space:]](--unset|--unset-all|unset|--add|--replace-all)[[:space:]]|core\.hookspath["'\'']?[[:space:]]+[^[:space:]<>0-9]'; then
   perguntar "mudar core.hooksPath troca os hooks de verificação do git"
 fi
 
@@ -401,7 +478,7 @@ while read -r trecho; do
     arg="${arg/#\$HOME/$HOME}"; arg="${arg/#\$\{HOME\}/$HOME}"
     alvo=$(normalizar "$arg")
     if ! dentro_do_projeto "$alvo" && ! temporario "$alvo"; then
-      perguntar "remoção recursiva fora do repositório ($alvo)"
+      perguntar "remoção recursiva fora do repositório (${alvo//$'\001'/ })"
     fi
   done
 done < <(grep -oE "${rm_re}[^;&|]*" <<<"$cmd" | sed -E 's/^[;&|[:space:]]+//')
@@ -417,7 +494,7 @@ while IFS= read -r seg; do
     r="${r#>}"; r="${r#>}"; r="${r#"${r%%[![:space:]]*}"}"; r="${r//[\"\']/}"
     [ -n "$r" ] && alvos+=("$r")
   done < <(grep -oE '>>?[[:space:]]*[^[:space:]<>()]+' <<<"$seg")
-  if grep -Eq '(^|[[:space:]/])(mv|cp|rm|rmdir|tee|truncate|touch|ln|chmod|chown|install|rsync|unlink|shred)([[:space:]]|$)' <<<"$seg" \
+  if grep -Eq '(^|[[:space:]/"'\''])(mv|cp|rm|rmdir|tee|truncate|touch|ln|chmod|chown|install|rsync|unlink|shred)([[:space:]]|$)' <<<"$seg" \
      || { grep -Eq '(^|[[:space:]/])(sed|perl)([[:space:]]|$)' <<<"$seg" && grep -Eq '(^|[[:space:]])(-[a-zA-Z]*i[^[:space:]]*|--in-place[^[:space:]]*)([[:space:]]|$)' <<<"$seg"; } \
      || grep -Eq "${git_re}(checkout|restore|rm|mv|apply|reset)([[:space:]]|$)" <<<"$seg"; then
     alvos+=("${seg//[\"\']/}")
