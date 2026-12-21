@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useRotina } from './useRotina';
 import { dataDeAmanhaLocal, hojeISOLocal } from '../domain/data';
@@ -5,7 +6,6 @@ import { dataDeAmanhaLocal, hojeISOLocal } from '../domain/data';
 jest.mock('../services/firestore');
 jest.mock('../services/crashlytics');
 jest.mock('../services/analytics');
-jest.mock('../native/AccessibilityDetection');
 jest.mock('./useToast');
 jest.mock('../utils/storage', () => ({
   ...jest.requireActual('../utils/storage'),
@@ -28,7 +28,6 @@ const {
   logAlternativaNoturnaRespondida,
   logRotinaRecalculoPedido,
 } = require('../services/analytics');
-const { salvarRotina } = require('../native/AccessibilityDetection');
 const { useToast } = require('./useToast');
 const { lerItem, salvarItem, STORAGE_KEYS } = require('../utils/storage');
 
@@ -58,6 +57,7 @@ const ESTIMATIVA = { dormirEstimado: '23:00', acordarEstimado: '07:00' };
 describe('useRotina', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    jest.spyOn(AppState, 'addEventListener').mockReturnValue({ remove: jest.fn() });
     useToast.mockReturnValue({ showToast });
     buscarUsuario.mockResolvedValue({});
     confirmarRotina.mockResolvedValue(undefined);
@@ -286,8 +286,8 @@ describe('useRotina', () => {
     expect(result.current.estimativa).toEqual(ESTIMATIVA);
   });
 
-  describe('HU-10 RN16/RN18: espelho nativo e Analytics', () => {
-    it('Cenário 5: confirmar sem ajuste espelha a rotina e registra ajustado falso', async () => {
+  describe('HU-10 RN18: Analytics', () => {
+    it('Cenário 5: confirmar sem ajuste registra ajustado falso', async () => {
       buscarUltimosDailyLogs.mockResolvedValue(logs(5));
       const { result } = await montar();
 
@@ -296,9 +296,6 @@ describe('useRotina', () => {
       });
 
       expect(logRotinaConfirmada).toHaveBeenCalledWith(false);
-      expect(salvarRotina).toHaveBeenCalledWith(
-        expect.objectContaining({ ...ESTIMATIVA, modoManual: false }),
-      );
     });
 
     it('Cenário 6: confirmar com ajuste registra ajustado verdadeiro', async () => {
@@ -313,22 +310,18 @@ describe('useRotina', () => {
       expect(logRotinaConfirmada).toHaveBeenCalledWith(true);
     });
 
-    it('Cenário 9: salvarAlternativa registra "salvou" e espelha a rotina', async () => {
+    it('Cenário 9: salvarAlternativa registra "salvou"', async () => {
       buscarUltimosDailyLogs.mockResolvedValue(logs(5));
       const { result } = await montar();
       await act(async () => {
         await result.current.confirmar();
       });
-      salvarRotina.mockClear();
 
       await act(async () => {
         await result.current.salvarAlternativa('Ler um pouco');
       });
 
       expect(logAlternativaNoturnaRespondida).toHaveBeenCalledWith('salvou');
-      expect(salvarRotina).toHaveBeenCalledWith(
-        expect.objectContaining({ alternativaNoturna: 'Ler um pouco' }),
-      );
     });
 
     it('Cenário 10: dispensarAlternativa (Agora não) registra "agora_nao"', async () => {
@@ -362,17 +355,6 @@ describe('useRotina', () => {
       );
     });
 
-    it('RN16: sem confirmadoEm, editarHorarioManual não espelha nada no nativo', async () => {
-      buscarUsuario.mockResolvedValue({ rotina: null });
-      buscarUltimosDailyLogs.mockResolvedValue(logs(4));
-      const { result } = await montar();
-
-      await act(async () => {
-        await result.current.editarHorarioManual({ dormirEstimado: '23:00' });
-      });
-
-      expect(salvarRotina).not.toHaveBeenCalled();
-    });
   });
 
   describe('HU-10 RN09: adiar a confirmação pro dia seguinte', () => {

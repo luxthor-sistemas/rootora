@@ -184,28 +184,13 @@ export interface JanelaBloqueio {
   diasSemana: number[];
 }
 
-/**
- * Regras de bloqueio vigentes — ÚNICO schema de bloqueio de apps (substituiu
- * `BloqueioAppsConfig`/`bloqueioApps`, removido junto da spec
- * 09-ponte-fuga-tarefa). Ausente em users/{uid} = usuário nunca configurou.
- * Os campos de ConfigBloco (duracaoBlocoMin, toleranciaMin, cooldownMin,
- * blocosDiarios, blocoPorTarefaExtra) são opcionais: ausente = padrão (ver
- * CONFIG_BLOCO_PADRAO em saldoBloqueio.ts). Sem tela de edição ainda.
- */
+/** Formato das regras de bloqueio já armazenadas no perfil. */
 export interface RegrasBloqueio extends Partial<ConfigBloco> {
   apps: string[];
   janelas: JanelaBloqueio[];
 }
 
-/**
- * Alteração às regras vigentes feita DEPOIS da primeira configuração — só
- * passa a valer em `efetivaEm` (YYYY-MM-DD). Regra única (seção 6 da spec
- * 09-ponte-fuga-tarefa): toda alteração após a primeira configuração vale
- * amanhã, sem distinguir se ela afrouxa ou endurece o bloqueio — só a
- * PRIMEIRA configuração (quando `regrasBloqueio` ainda não existe) é
- * imediata. Ver decidirGravacaoRegrasBloqueio e
- * aplicarRegrasBloqueioPendentesSeVencidas em domain/appBlock.ts.
- */
+/** Formato das alterações de bloqueio pendentes gravadas por versões antigas. */
 export interface RegrasBloqueioPendentes extends RegrasBloqueio {
   efetivaEm: string;
 }

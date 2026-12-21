@@ -20,7 +20,6 @@ import {
   garantirDailyLogDoDia,
   salvarDailyLog,
 } from '../services/firestore';
-import { salvarSnapshotDoDia } from '../native/AccessibilityDetection';
 import { logTarefaConcluida, logTarefaCriada } from '../services/analytics';
 import { registrarErro } from '../services/crashlytics';
 import { useToast } from './useToast';
@@ -178,11 +177,6 @@ export function useDailyTasks(uid: string): UseDailyTasksResultado {
       setTarefas(log.tarefas);
       setEscudoUsado(log.escudoUsado);
       setCarregando(false);
-      // Sincroniza o nativo na abertura também, não só a cada mudança: o
-      // saldo de blocos (essencial/extras do dia) precisa enxergar o que já
-      // estava concluído antes de a instalação ter essa regra, ou depois de
-      // uma virada de dia. Idempotente — cada tarefa extra rende bloco 1x.
-      salvarSnapshotDoDia({ tarefas: log.tarefas });
       return;
     }
 
@@ -265,9 +259,6 @@ export function useDailyTasks(uid: string): UseDailyTasksResultado {
         });
         // Espelha em SharedPreferences pro lado nativo (Etapa 4) — "sempre
         // que tarefas mudarem" (seção 8 da spec 09-ponte-fuga-tarefa).
-        // Fire-and-forget: nunca deve atrasar nem falhar a gravação real no
-        // Firestore, que já terminou nesse ponto.
-        salvarSnapshotDoDia({ tarefas: novasTarefas });
       } catch (erro) {
         registrarErro(erro as Error, 'useDailyTasks.persistir');
         setTarefas(anterior);

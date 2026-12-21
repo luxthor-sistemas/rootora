@@ -13,7 +13,7 @@ describe('TutorialScreen', () => {
     expect(screen.queryByText('Vamos começar pequeno.')).toBeNull();
   });
 
-  it('avança os slides em ordem ao pressionar Continuar', async () => {
+  it('CT-02: avança os slides em ordem ao pressionar Continuar', async () => {
     await render(<TutorialScreen onConcluir={jest.fn()} />);
 
     await fireEvent.press(screen.getByText('Continuar'));
@@ -30,7 +30,7 @@ describe('TutorialScreen', () => {
     expect(screen.getByText('Já tenho conta')).toBeTruthy();
     expect(
       screen.getByText(
-        'Antes de tudo, queremos entender o que mais pesa pra você hoje. Mais adiante, você configura o bloqueio das redes que mais tiram seu foco. Leva menos de 2 minutos.',
+        'Antes de tudo, queremos entender o que mais pesa pra você hoje. Leva menos de 2 minutos.',
       ),
     ).toBeTruthy();
   });

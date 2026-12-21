@@ -4,18 +4,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker, {
   DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
-import { Bell, Lock, Moon } from 'lucide-react-native';
+import { Bell, Moon } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { usePerfil } from '../../hooks/usePerfil';
 import { useAuth } from '../../hooks/useAuth';
 import { useAccountDeletion } from '../../hooks/useAccountDeletion';
 import { useVoltarParaAbaHoje } from '../../hooks/useVoltarParaAbaHoje';
 import { useFeatureTour } from '../../hooks/useFeatureTour';
-import { useAccessibilityPermission } from '../../hooks/useAccessibilityPermission';
-import { useRegrasBloqueio } from '../../hooks/useRegrasBloqueio';
 import { useRotina } from '../../hooks/useRotina';
 import { useAcessoUso } from '../../hooks/useAcessoUso';
-import { resumoCurtoBloqueio } from '../../domain/appBlock';
 import { resumoRotina } from '../../domain/rotina';
 import { TextField } from '../../components/TextField';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -32,7 +29,6 @@ import {
   URL_TERMOS_DE_USO,
 } from '../../config/legalLinks';
 import {
-  MOSTRAR_SEMEAR_DESAFIO_REDUCAO,
   MOSTRAR_TESTAR_CRASHLYTICS,
 } from '../../config/debugFlags';
 
@@ -41,7 +37,6 @@ const HORARIO_PADRAO = '08:00';
 
 interface PerfilScreenProps {
   uid: string;
-  aoAbrirBloqueioApps: () => void;
   /** Abre a rotina noturna (HU-06, RN-12). Ausente = a linha não aparece. */
   aoAbrirRotina?: () => void;
 }
@@ -61,7 +56,6 @@ function dateParaHorario(data: Date): string {
 
 export function PerfilScreen({
   uid,
-  aoAbrirBloqueioApps,
   aoAbrirRotina,
 }: PerfilScreenProps) {
   useVoltarParaAbaHoje();
@@ -76,8 +70,6 @@ export function PerfilScreen({
     alterarHorario,
     carregando,
     testarCrash,
-    semearDesafioReducaoConcluido,
-    semearDesafioReducaoExpirado,
   } = usePerfil(uid);
   const { signOut } = useAuth();
   const {
@@ -89,8 +81,6 @@ export function PerfilScreen({
     carregando: exclusaoCarregando,
     erro: exclusaoErro,
   } = useAccountDeletion();
-  const { ativo: servicoAtivo } = useAccessibilityPermission();
-  const { regrasVigentes } = useRegrasBloqueio(uid);
   const { rotina, diasComDados } = useRotina(uid);
   const { concedido: acessoUsoConcedido } = useAcessoUso();
 
@@ -125,12 +115,6 @@ export function PerfilScreen({
   // Sem porquê cadastrado, o campo aparece direto (RN14) — não há citação
   // vazia pra editar.
   const mostrarCampoPorque = editandoPorque || !porqueTexto;
-
-  const textoBloqueio = !regrasVigentes
-    ? 'Não configurado'
-    : servicoAtivo
-      ? `Ativo · ${resumoCurtoBloqueio(regrasVigentes)}`
-      : 'Desativado';
 
   const textoRotinaCurta = resumoRotina(rotina, diasComDados, acessoUsoConcedido, 'curta');
 
@@ -187,20 +171,6 @@ export function PerfilScreen({
             </View>
           </View>
         )}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Bloqueio de apps"
-          onPress={aoAbrirBloqueioApps}
-          hitSlop={8}
-          style={styles.linhaNav}
-        >
-          <Lock size={18} color={theme.colors.textSecondary} />
-          <View style={styles.linhaNavTextos}>
-            <Text style={styles.linhaNavTitulo}>Bloqueio de apps</Text>
-            <Text style={styles.linhaNavSubtitulo}>{textoBloqueio}</Text>
-          </View>
-        </Pressable>
 
         {aoAbrirRotina && (
           <Pressable
@@ -298,26 +268,6 @@ export function PerfilScreen({
           </Pressable>
         )}
 
-        {(__DEV__ || MOSTRAR_SEMEAR_DESAFIO_REDUCAO) && (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              onPress={semearDesafioReducaoConcluido}
-              style={styles.debugLink}
-              hitSlop={8}
-            >
-              <Text style={styles.debugTexto}>🌱 Semear semana (fecha concluído)</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={semearDesafioReducaoExpirado}
-              style={styles.debugLink}
-              hitSlop={8}
-            >
-              <Text style={styles.debugTexto}>🌱 Semear semana (fecha expirado)</Text>
-            </Pressable>
-          </>
-        )}
       </ScrollView>
 
       <ConfirmDeleteAccountModal
@@ -379,8 +329,6 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     color: theme.colors.textPrimary,
   },
-  // Linhas de navegação com o estado atual em uma linha (RN15/RN16) — dá
-  // pra saber se o bloqueio está ativo sem entrar na tela.
   linhaNav: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -16,8 +16,7 @@ import com.facebook.react.bridge.ReactMethod
 /**
  * Ponte nativa <-> JS pra medir o tempo de uso das redes sociais (HU-02).
  * Só lê eventos do UsageStatsManager; a agregação em segundos/aberturas
- * vive em domain/usoApps.ts. Mesmo estilo legado do
- * RootoraAccessibilityModule.
+ * vive em domain/usoApps.ts.
  */
 class RootoraUsoAppsModule(reactContext: ReactApplicationContext) :
   ReactContextBaseJavaModule(reactContext) {

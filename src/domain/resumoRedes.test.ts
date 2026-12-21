@@ -1,17 +1,11 @@
 import {
   appsPorTempoDesc,
-  detalheRedesDoDia,
   diasComUsoApps,
   formatarDuracao,
-  montarResumoCard,
   reflexaoSemanal,
   segundosPorNomeApp,
-  segundosPorNomeAppBloqueados,
   somarAberturasRedes,
-  somarContadoresBloqueio,
-  somarSegundosBloqueados,
   somarSegundosRedes,
-  textoComparacao,
 } from './resumoRedes';
 import { UsoApps } from './types';
 
@@ -38,17 +32,6 @@ describe('HU-08 · Tempo nas redes e reflexão da semana', () => {
 
     it('horas e minutos arredondados pra baixo: "6h 40min"', () => {
       expect(formatarDuracao(6 * 3600 + 40 * 60 + 59)).toBe('6h 40min');
-    });
-  });
-
-  describe('somarContadoresBloqueio (RN02)', () => {
-    it('soma sessões/acessos rápidos/emergências, dia ausente conta como zero', () => {
-      const contadores = somarContadoresBloqueio([
-        { resumoBloqueio: { sessoesUsadas: 3, intencoes: [], acessosRapidos: 2, emergencias: 1 } },
-        {},
-        { resumoBloqueio: { sessoesUsadas: 1, intencoes: [] } },
-      ]);
-      expect(contadores).toEqual({ sessoesUsadas: 4, acessosRapidos: 2, emergencias: 1 });
     });
   });
 
@@ -95,253 +78,11 @@ describe('HU-08 · Tempo nas redes e reflexão da semana', () => {
     });
   });
 
-  describe('textoComparacao (RN06)', () => {
-    it('Cenário 4: alta sai na mesma cor neutra, sem adjetivo', () => {
-      expect(textoComparacao(6 * 3600 + 40 * 60, 6 * 3600, 5)).toBe(
-        '40 min a mais que a semana passada',
-      );
-    });
-
-    it('Cenário 5: diferença pequena (menos de 5 min) é "quase igual"', () => {
-      expect(textoComparacao(6 * 3600, 6 * 3600 + 2 * 60, 6)).toBe(
-        'Quase igual à semana passada',
-      );
-    });
-
-    it('Cenário 6: sem base de 4 dias na semana anterior, não compara', () => {
-      expect(textoComparacao(6 * 3600, 6 * 3600, 2)).toBeNull();
-    });
-
-    it('queda: "a menos que a semana passada"', () => {
-      expect(textoComparacao(5 * 3600, 6 * 3600 + 10 * 60, 4)).toBe(
-        '1h 10min a menos que a semana passada',
-      );
-    });
-  });
-
   describe('diasComUsoApps (RN06, RN10)', () => {
     it('conta só dias com o campo usoApps presente', () => {
       expect(
         diasComUsoApps([{ usoApps: {} }, {}, { usoApps: { 'com.instagram.android': { segundos: 1, aberturas: 1 } } }]),
       ).toBe(2);
-    });
-  });
-
-  describe('montarResumoCard', () => {
-    const semanaAtual = [
-      { data: '2026-10-19', resumoBloqueio: { sessoesUsadas: 5, intencoes: [], acessosRapidos: 1, emergencias: 0 }, usoApps: { 'com.instagram.android': { segundos: 3600, aberturas: 2 } } },
-      { data: '2026-10-20', resumoBloqueio: { sessoesUsadas: 4, intencoes: [], acessosRapidos: 1, emergencias: 1 }, usoApps: { 'com.instagram.android': { segundos: 4000, aberturas: 2 } } },
-      { data: '2026-10-21', resumoBloqueio: { sessoesUsadas: 9, intencoes: [], acessosRapidos: 3, emergencias: 0 }, usoApps: { 'com.instagram.android': { segundos: 16400, aberturas: 2 } } },
-    ];
-    const semanaAnteriorComBase = Array.from({ length: 5 }, () => ({
-      usoApps: { 'com.instagram.android': { segundos: 24000 / 5, aberturas: 1 } },
-    }));
-
-    it('Cenário 1: com acesso de uso, soma contadores/duração e devolve 7 barras com "hoje" marcado', () => {
-      const resumo = montarResumoCard(semanaAtual, semanaAnteriorComBase, true, SEGUNDA, [
-        'com.instagram.android',
-      ]);
-
-      expect(resumo.contadores).toEqual({ sessoesUsadas: 18, acessosRapidos: 5, emergencias: 1 });
-      expect(resumo.duracaoTotal).toBe('6h 40min');
-      expect(resumo.barras).toHaveLength(7);
-      expect(resumo.barras.filter(b => b.hoje)).toEqual([
-        { data: '2026-10-19', segundos: 3600, hoje: true },
-      ]);
-      expect(resumo.barras[5]).toEqual({ data: '2026-10-24', segundos: null, hoje: false });
-    });
-
-    it('Cenário 2: sem acesso de uso, contadores aparecem mas nenhum dado de uso é lido', () => {
-      const resumo = montarResumoCard(semanaAtual, semanaAnteriorComBase, false, SEGUNDA, [
-        'com.instagram.android',
-      ]);
-
-      expect(resumo.contadores).toEqual({ sessoesUsadas: 18, acessosRapidos: 5, emergencias: 1 });
-      expect(resumo.duracaoTotal).toBe('');
-      expect(resumo.barras).toEqual([]);
-      expect(resumo.comparacao).toBeNull();
-      expect(resumo.listaPorApp).toBeNull();
-    });
-  });
-
-  describe('detalheRedesDoDia (RN07, RN09)', () => {
-    it('Cenário 7: apps somados por nome no detalhe do dia', () => {
-      const detalhe = detalheRedesDoDia(
-        {
-          resumoBloqueio: { sessoesUsadas: 4, intencoes: [], acessosRapidos: 1 },
-          usoApps: {
-            'com.zhiliaoapp.musically': { segundos: 15 * 60, aberturas: 1 },
-            'com.ss.android.ugc.trill': { segundos: 15 * 60, aberturas: 1 },
-            'com.instagram.android': { segundos: 20 * 60, aberturas: 1 },
-          },
-        },
-        true,
-        ['com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.instagram.android'],
-      );
-
-      expect(detalhe?.topAppsTexto).toBe('TikTok 30 min · Instagram 20 min');
-    });
-
-    it('Cenário 8: intenções no detalhe do dia, vazias ignoradas', () => {
-      const detalhe = detalheRedesDoDia(
-        {
-          resumoBloqueio: {
-            sessoesUsadas: 4,
-            intencoes: ['responder a turma', '', 'ver o story da Bia'],
-          },
-        },
-        true,
-        [],
-      );
-
-      expect(detalhe?.intencoes).toEqual(['responder a turma', 'ver o story da Bia']);
-      expect(detalhe?.intencoesExcedente).toBe(0);
-    });
-
-    it('intenções acima de 5 mostram o excedente', () => {
-      const detalhe = detalheRedesDoDia(
-        {
-          resumoBloqueio: {
-            sessoesUsadas: 1,
-            intencoes: ['a', 'b', 'c', 'd', 'e', 'f', '  '],
-          },
-        },
-        true,
-        [],
-      );
-
-      expect(detalhe?.intencoes).toEqual(['a', 'b', 'c', 'd', 'e']);
-      expect(detalhe?.intencoesExcedente).toBe(1);
-    });
-
-    it('Cenário 9: dia sem resumoBloqueio nem usoApps não mostra o bloco', () => {
-      expect(detalheRedesDoDia({}, true, [])).toBeNull();
-      expect(detalheRedesDoDia(null, true, [])).toBeNull();
-    });
-
-    it('sem acesso de uso, não mostra duração nem apps mesmo que usoApps exista', () => {
-      const detalhe = detalheRedesDoDia(
-        {
-          resumoBloqueio: { sessoesUsadas: 1, intencoes: [] },
-          usoApps: { 'com.instagram.android': { segundos: 100, aberturas: 1 } },
-        },
-        false,
-        ['com.instagram.android'],
-      );
-
-      expect(detalhe?.duracao).toBeNull();
-      expect(detalhe?.topAppsTexto).toBeNull();
-    });
-  });
-
-  describe('HU-13 · Histórico só dos apps bloqueados', () => {
-    describe('somarSegundosBloqueados / segundosPorNomeAppBloqueados', () => {
-      const usoApps = {
-        'com.instagram.android': { segundos: 100, aberturas: 2 },
-        'com.zhiliaoapp.musically': { segundos: 50, aberturas: 1 },
-        'com.google.android.youtube': { segundos: 999, aberturas: 5 },
-      };
-
-      it('soma só os pacotes bloqueados, ignorando apps da lista curada que não estão bloqueados', () => {
-        expect(somarSegundosBloqueados([{ usoApps }], ['com.instagram.android'])).toBe(100);
-      });
-
-      it('sem nenhum app bloqueado, soma zero mesmo havendo uso registrado', () => {
-        expect(somarSegundosBloqueados([{ usoApps }], [])).toBe(0);
-      });
-
-      it('agrupa por nome só os pacotes bloqueados', () => {
-        expect(
-          segundosPorNomeAppBloqueados([{ usoApps }], ['com.instagram.android', 'com.zhiliaoapp.musically']),
-        ).toEqual({ Instagram: 100, TikTok: 50 });
-      });
-    });
-
-    describe('montarResumoCard', () => {
-      const semanaAtual = [
-        {
-          data: '2026-10-19',
-          resumoBloqueio: { sessoesUsadas: 1, intencoes: [] },
-          usoApps: {
-            'com.instagram.android': { segundos: 4 * 3600 + 10 * 60, aberturas: 2 },
-            'com.zhiliaoapp.musically': { segundos: 2 * 3600 + 30 * 60, aberturas: 2 },
-            'com.google.android.youtube': { segundos: 10 * 3600, aberturas: 10 },
-          },
-        },
-      ];
-
-      it('Cenário 1: soma só os apps bloqueados, YouTube desmarcado não entra no total', () => {
-        const resumo = montarResumoCard(semanaAtual, [], true, SEGUNDA, [
-          'com.instagram.android',
-          'com.zhiliaoapp.musically',
-        ]);
-
-        expect(resumo.duracaoTotal).toBe('6h 40min');
-      });
-
-      it('Cenário 2: lista por app ordenada do maior pro menor tempo', () => {
-        const resumo = montarResumoCard(semanaAtual, [], true, SEGUNDA, [
-          'com.instagram.android',
-          'com.zhiliaoapp.musically',
-        ]);
-
-        expect(resumo.listaPorApp).toBe('Instagram 4h 10min · TikTok 2h 30min');
-      });
-
-      it('Cenário 3: um único app bloqueado não mostra a lista por app', () => {
-        const resumo = montarResumoCard(semanaAtual, [], true, SEGUNDA, ['com.instagram.android']);
-
-        expect(resumo.listaPorApp).toBeNull();
-      });
-
-      it('Cenário 5: nenhum app bloqueado usa o mesmo estado de "sem acesso de uso"', () => {
-        // O hook (useResumoRedes) é quem decide comAcessoDeUso combinando
-        // consentimento + apps bloqueados — aqui simulamos o resultado já
-        // combinado (false), que é o que RN06 pede.
-        const resumo = montarResumoCard(semanaAtual, [], false, SEGUNDA, []);
-
-        expect(resumo.duracaoTotal).toBe('');
-        expect(resumo.barras).toEqual([]);
-        expect(resumo.listaPorApp).toBeNull();
-      });
-    });
-
-    describe('detalheRedesDoDia', () => {
-      const logDoDia = {
-        resumoBloqueio: { sessoesUsadas: 2, intencoes: [] },
-        usoApps: {
-          'com.instagram.android': { segundos: 20 * 60, aberturas: 1 },
-          'com.zhiliaoapp.musically': { segundos: 15 * 60, aberturas: 1 },
-          'com.google.android.youtube': { segundos: 999 * 60, aberturas: 1 },
-        },
-      };
-
-      it('Cenário 1: YouTube desmarcado não entra na duração nem na lista de apps', () => {
-        const detalhe = detalheRedesDoDia(logDoDia, true, [
-          'com.instagram.android',
-          'com.zhiliaoapp.musically',
-        ]);
-
-        expect(detalhe?.duracao).toBe('35 min');
-        expect(detalhe?.topAppsTexto).toBe('Instagram 20 min · TikTok 15 min');
-      });
-
-      it('Cenário 6: sem teto de 2 apps — lista os 3 apps bloqueados com uso no dia', () => {
-        const detalhe = detalheRedesDoDia(
-          {
-            resumoBloqueio: { sessoesUsadas: 1, intencoes: [] },
-            usoApps: {
-              'com.instagram.android': { segundos: 30 * 60, aberturas: 1 },
-              'com.zhiliaoapp.musically': { segundos: 20 * 60, aberturas: 1 },
-              'com.pinterest': { segundos: 10 * 60, aberturas: 1 },
-            },
-          },
-          true,
-          ['com.instagram.android', 'com.zhiliaoapp.musically', 'com.pinterest'],
-        );
-
-        expect(detalhe?.topAppsTexto).toBe('Instagram 30 min · TikTok 20 min · Pinterest 10 min');
-      });
     });
   });
 

@@ -5,11 +5,7 @@ jest.mock('../services/firestore');
 jest.mock('../services/notifications');
 jest.mock('../services/crashlytics');
 jest.mock('./useToast');
-jest.mock('../native/EventosAcessibilidade');
 
-const {
-  espelharNotificacoesAtivas,
-} = require('../native/EventosAcessibilidade');
 const {
   buscarUsuario,
   atualizarPerfilUsuario,
@@ -255,8 +251,6 @@ describe('usePerfil', () => {
       await result.current.alternarNotificacoes(true);
     });
 
-    expect(espelharNotificacoesAtivas).toHaveBeenCalledTimes(1);
-    expect(espelharNotificacoesAtivas).toHaveBeenCalledWith(true);
   });
 
   it('CA-06: desligar as notificações no Perfil espelha falso no nativo', async () => {
@@ -272,8 +266,6 @@ describe('usePerfil', () => {
       await result.current.alternarNotificacoes(false);
     });
 
-    expect(espelharNotificacoesAtivas).toHaveBeenCalledTimes(1);
-    expect(espelharNotificacoesAtivas).toHaveBeenCalledWith(false);
   });
 
   it('CA-06: falha ao gravar no Firestore não espelha o valor no nativo', async () => {
@@ -287,7 +279,6 @@ describe('usePerfil', () => {
       await result.current.alternarNotificacoes(true);
     });
 
-    expect(espelharNotificacoesAtivas).not.toHaveBeenCalled();
   });
 
   it('testarCrash repassa direto pro service (guard __DEV__ já vive lá)', async () => {

@@ -44,28 +44,13 @@ const { useNomeUsuario } = require('../hooks/useNomeUsuario');
 jest.mock('../hooks/useAlternativaNoturna');
 const { useAlternativaNoturna } = require('../hooks/useAlternativaNoturna');
 
-// Só interessa aqui que a Home chama o hook (ver racional no próprio
-// HomeScreen.tsx) — o comportamento dele tem teste próprio
-// (useSincronizarRegrasBloqueio.test.ts).
-jest.mock('../hooks/useSincronizarRegrasBloqueio');
-
 // Coleta de uso das redes (HU-02): tem teste próprio; aqui só a chamada.
 jest.mock('../hooks/useColetaUsoApps');
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useIsFocused: () => true,
+}));
 const { useColetaUsoApps } = require('../hooks/useColetaUsoApps');
-
-// Banner de cooldown (HU-14): tem teste próprio (useCooldownRestante.test.ts).
-jest.mock('../hooks/useCooldownRestante');
-const { useCooldownRestante } = require('../hooks/useCooldownRestante');
-
-// Sincronização do serviço de acessibilidade (HU-03): tem teste próprio.
-jest.mock('../hooks/useSincronizarAcessibilidade');
-const { useSincronizarAcessibilidade } = require('../hooks/useSincronizarAcessibilidade');
-
-// Abertura do destino da notificação (HU-03): tem teste próprio.
-jest.mock('../hooks/useAbrirDestinoDaNotificacao');
-const {
-  useAbrirDestinoDaNotificacao,
-} = require('../hooks/useAbrirDestinoDaNotificacao');
 
 // useFeatureTour usa useNavigation/useFocusEffect (precisaria de um
 // NavigationContainer, que este arquivo não monta) — mockado e inativo por
@@ -192,7 +177,6 @@ beforeEach(() => {
   });
   useNomeUsuario.mockReturnValue('Ana');
   useAlternativaNoturna.mockReturnValue(null);
-  useCooldownRestante.mockReturnValue({ minutosRestantes: null });
   useFeatureTour.mockReturnValue({
     tourAtivo: false,
     passoAtual: 0,
@@ -203,27 +187,18 @@ beforeEach(() => {
 });
 
 describe('HomeScreen', () => {
-  it('abre o momento de foco pela tarefa pendente sem concluí-la', async () => {
+  it('CT-03: abre o momento de foco pela tarefa pendente sem concluí-la', async () => {
     await render(<HomeScreen {...PROPS_PADRAO} />);
     await fireEvent.press(screen.getAllByText('Começar')[0]);
     expect(screen.getByText('Momento de foco')).toBeTruthy();
+    expect(screen.queryByText(/Próxima sessão|apps ficam pausados/)).toBeNull();
     expect(screen.getByText('Por quanto tempo quer começar?')).toBeTruthy();
     expect(screen.getAllByRole('checkbox')[0].props.accessibilityState.checked).toBe(false);
   });
 
   it('CA-01: a Home dispara a coleta de uso das redes com o uid do usuário', async () => {
     await render(<HomeScreen {...PROPS_PADRAO} />);
-    expect(useColetaUsoApps).toHaveBeenCalledWith('uid-teste');
-  });
-
-  it('CA-05: a Home dispara a sincronização de acessibilidade com o uid do usuário', async () => {
-    await render(<HomeScreen {...PROPS_PADRAO} />);
-    expect(useSincronizarAcessibilidade).toHaveBeenCalledWith('uid-teste');
-  });
-
-  it('CA-04: a Home dispara a abertura do destino da notificação', async () => {
-    await render(<HomeScreen {...PROPS_PADRAO} />);
-    expect(useAbrirDestinoDaNotificacao).toHaveBeenCalled();
+    expect(useColetaUsoApps).toHaveBeenCalledWith('uid-teste', true);
   });
 
   describe('HU-07 · headline e placar (RN01/RN03/RN04)', () => {
@@ -299,20 +274,6 @@ describe('HomeScreen', () => {
   it('mostra o streak recebido via prop', async () => {
     await render(<HomeScreen {...PROPS_PADRAO} />);
     expect(screen.getByText('4')).toBeTruthy();
-  });
-
-  describe('HU-14 · banner de cooldown', () => {
-    it('Cenário 5/6: aparece em COOLDOWN e some fora dele', async () => {
-      useCooldownRestante.mockReturnValue({ minutosRestantes: 32 });
-      await render(<HomeScreen {...PROPS_PADRAO} />);
-      expect(screen.getByText('Próxima sessão em 32 min')).toBeTruthy();
-    });
-
-    it('sem COOLDOWN (minutosRestantes null), não mostra o banner', async () => {
-      useCooldownRestante.mockReturnValue({ minutosRestantes: null });
-      await render(<HomeScreen {...PROPS_PADRAO} />);
-      expect(screen.queryByText(/Próxima sessão/)).toBeNull();
-    });
   });
 
   it('regressão: HomeHeader recebe o nome (useNomeUsuario) e o streakAtual (prop) corretos', async () => {
@@ -709,7 +670,7 @@ describe('HomeScreen', () => {
   });
 
   describe('TravadoFlow ("Estou travado")', () => {
-    it('botão discreto abaixo da lista abre o TravadoFlow com a 1ª essencial pendente como contexto', async () => {
+    it('CT-03: botão discreto abaixo da lista abre o TravadoFlow com a 1ª essencial pendente como contexto', async () => {
       await render(<HomeScreen {...PROPS_PADRAO} />);
 
       await fireEvent.press(screen.getByTestId('botao-estou-travado'));

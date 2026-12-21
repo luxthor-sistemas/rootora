@@ -18,14 +18,10 @@ import { useDailyTasks } from '../hooks/useDailyTasks';
 import { useNomeUsuario } from '../hooks/useNomeUsuario';
 import { useAlternativaNoturna } from '../hooks/useAlternativaNoturna';
 import { useColetaUsoApps } from '../hooks/useColetaUsoApps';
-import { useSincronizarAcessibilidade } from '../hooks/useSincronizarAcessibilidade';
-import { useAbrirDestinoDaNotificacao } from '../hooks/useAbrirDestinoDaNotificacao';
+import { useIsFocused } from '@react-navigation/native';
 import { useFeatureTour } from '../hooks/useFeatureTour';
-import { useSincronizarRegrasBloqueio } from '../hooks/useSincronizarRegrasBloqueio';
-import { useCooldownRestante } from '../hooks/useCooldownRestante';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { StreakCard } from '../components/StreakCard';
-import { CooldownBanner } from '../components/home/CooldownBanner';
 import { TaskList } from '../components/TaskList';
 import { LoadingIndicator } from '../components/common/LoadingIndicator';
 import { EmptyState } from '../components/common/EmptyState';
@@ -122,20 +118,10 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const nome = useNomeUsuario(uid);
   const alternativaNoturna = useAlternativaNoturna(uid);
-  // Home é a aba padrão — "abertura do app" pra fins de
-  // useSincronizarRegrasBloqueio (promove regrasBloqueioPendentes vencida e
-  // espelha o estado atual em SharedPreferences pro AccessibilityService).
-  useSincronizarRegrasBloqueio(uid);
   // Coleta o uso das redes dos últimos 7 dias (HU-02); silenciosa e só com
   // acesso de uso concedido e consentimento gravado.
-  useColetaUsoApps(uid);
-  // Espelha notificacoesAtivas, verifica o desligamento do serviço de
-  // acessibilidade e envia os eventos pendentes (HU-03); silencioso.
-  useSincronizarAcessibilidade(uid);
-  // Opens Bloqueio de apps when the app was opened by the reminder (HU-03).
-  useAbrirDestinoDaNotificacao();
-  // HU-14, RN05-RN07: tempo até a próxima sessão liberar, só em COOLDOWN.
-  const { minutosRestantes: minutosRestantesCooldown } = useCooldownRestante();
+  const focada = useIsFocused();
+  useColetaUsoApps(uid, focada);
   const { marcoParaExibir, corpoParaExibir, limparMarcoExibido } =
     useStreakMilestone(marcoAtingido);
   const {
@@ -439,9 +425,6 @@ export function HomeScreen({
         <View ref={streakCardRef} collapsable={false}>
           <StreakCard streak={{ streakAtual }} hojeCumprido={hojeCumprido} />
         </View>
-        {minutosRestantesCooldown !== null && (
-          <CooldownBanner minutosRestantes={minutosRestantesCooldown} />
-        )}
         {carregando ? (
           <LoadingIndicator variant="inline" />
         ) : tarefas.length === 0 ? (

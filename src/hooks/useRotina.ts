@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { dataDeAmanhaLocal, hojeISOLocal, paraISOLocal } from '../domain/data';
 import { DiaRotina, estimarRotina } from '../domain/rotina';
 import { DailyLog, Rotina } from '../domain/types';
@@ -11,7 +12,6 @@ import {
   recalcularRotinaAutomatica,
   salvarAlternativaNoturna,
 } from '../services/firestore';
-import { salvarRotina } from '../native/AccessibilityDetection';
 import {
   logAlternativaNoturnaRespondida,
   logRotinaConfirmada,
@@ -34,6 +34,7 @@ type Horarios = { dormirEstimado: string; acordarEstimado: string };
 interface UseRotinaResultado {
   carregando: boolean;
   rotina: Rotina | null;
+  consentimentoAcessoUso: boolean;
   estimativa: Horarios | null;
   /** Dias (dos últimos DIAS_LIDOS) com os dois horários coletados — usado por resumoRotina (RN11). */
   diasComDados: number;
@@ -60,12 +61,6 @@ function paraDiaRotina(log: DailyLog): DiaRotina {
 }
 
 /** Espelha no nativo só quando há `confirmadoEm` (HU-10, RN16). */
-function espelharSeConfirmada(rotina: Rotina | null): void {
-  if (rotina?.confirmadoEm) {
-    salvarRotina(rotina);
-  }
-}
-
 /**
  * Rotina noturna (HU-06): lê users/{uid}.rotina e os últimos dailyLogs,
  * estima dormir/acordar (RN-03) e expõe quando mostrar a confirmação
@@ -78,6 +73,7 @@ export function useRotina(uid: string): UseRotinaResultado {
   const { showToast } = useToast();
   const [carregando, setCarregando] = useState(true);
   const [rotina, setRotina] = useState<Rotina | null>(null);
+  const [consentimentoAcessoUso, setConsentimentoAcessoUso] = useState(false);
   const [dias, setDias] = useState<DiaRotina[]>([]);
   const [perguntarAlternativa, setPerguntarAlternativa] = useState(false);
   const [adiadaAte, setAdiadaAte] = useState<string | null>(null);
@@ -103,6 +99,7 @@ export function useRotina(uid: string): UseRotinaResultado {
       ]);
       if (!cancelado) {
         setRotina(usuario?.rotina ?? null);
+        setConsentimentoAcessoUso(Boolean(usuario?.consentimentoAcessoUso));
         setDias(logs.map(paraDiaRotina));
         setAdiadaAte(adiada);
         setRecalculoPendente(Boolean(pendente));
@@ -115,6 +112,20 @@ export function useRotina(uid: string): UseRotinaResultado {
     return () => {
       cancelado = true;
     };
+  }, [uid]);
+
+  useEffect(() => {
+    let ativo = true;
+    const subscription = AppState.addEventListener('change', estado => {
+      if (estado === 'active') {
+        buscarUsuario(uid).then(usuario => {
+          if (ativo) { setConsentimentoAcessoUso(Boolean(usuario?.consentimentoAcessoUso)); }
+        }).catch(() => {
+          if (ativo) { setConsentimentoAcessoUso(false); }
+        });
+      }
+    });
+    return () => { ativo = false; subscription.remove(); };
   }, [uid]);
 
   const estimativa = useMemo(
@@ -165,7 +176,6 @@ export function useRotina(uid: string): UseRotinaResultado {
           modoManual: ajustado,
         };
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
         logRotinaConfirmada(ajustado);
         setPerguntarAlternativa(true);
       }
@@ -182,7 +192,6 @@ export function useRotina(uid: string): UseRotinaResultado {
         const atual = rotinaRef.current;
         const novaRotina = atual ? { ...atual, alternativaNoturna: texto } : atual;
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
         logAlternativaNoturnaRespondida('salvou');
         setPerguntarAlternativa(false);
       }
@@ -204,7 +213,6 @@ export function useRotina(uid: string): UseRotinaResultado {
         const atual = rotinaRef.current;
         const novaRotina = atual ? { ...atual, ...campos, modoManual: true } : atual;
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
       }
     },
     [uid, executar],
@@ -218,7 +226,6 @@ export function useRotina(uid: string): UseRotinaResultado {
       const atual = rotinaRef.current;
       const novaRotina = atual ? { ...atual, modoManual: false } : atual;
       setRotina(novaRotina);
-      espelharSeConfirmada(novaRotina);
       await salvarItem(STORAGE_KEYS.rotinaRecalculoPendente, true);
       setRecalculoPendente(true);
       logRotinaRecalculoPedido();
@@ -254,7 +261,6 @@ export function useRotina(uid: string): UseRotinaResultado {
       if (gravou && !cancelado) {
         const novaRotina = { ...rotinaRef.current!, ...estimativa };
         setRotina(novaRotina);
-        espelharSeConfirmada(novaRotina);
         await salvarItem(STORAGE_KEYS.rotinaRecalculoPendente, false);
         setRecalculoPendente(false);
       }
@@ -276,6 +282,7 @@ export function useRotina(uid: string): UseRotinaResultado {
   return {
     carregando,
     rotina,
+    consentimentoAcessoUso,
     estimativa,
     diasComDados,
     mostrarConfirmacao,

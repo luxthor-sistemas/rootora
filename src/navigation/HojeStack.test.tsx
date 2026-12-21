@@ -30,11 +30,13 @@ jest.mock('../hooks/useRotina');
 // mantido inativo pra não interferir nas asserções de roteamento daqui.
 jest.mock('../hooks/useFeatureTour');
 jest.mock('../hooks/useColetaUsoApps');
-jest.mock('../hooks/useSincronizarAcessibilidade');
-jest.mock('../hooks/useAbrirDestinoDaNotificacao');
 jest.mock('../services/firestore');
 jest.mock('../utils/taskFeedbackMessages');
 
+const firebaseMock = require('@react-native-firebase/firestore');
+const firebaseImplementacoes = Object.fromEntries(
+  ['getDoc', 'setDoc', 'arrayUnion'].map(nome => [nome, firebaseMock[nome].getMockImplementation()]),
+);
 const { useStreak } = require('../hooks/useStreak');
 const { useRecoveryState } = require('../hooks/useRecoveryState');
 const { useReturnAfterPause } = require('../hooks/useReturnAfterPause');
@@ -118,6 +120,34 @@ describe('HojeStack', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     configurarHooksPadrao();
+    for (const [nome, implementacao] of Object.entries(firebaseImplementacoes)) {
+      firebaseMock[nome].mockImplementation(implementacao);
+    }
+  });
+
+  it.each(['home', 'travado'])('CT-03: jornada %s registra o segmento no dailyLog', async origem => {
+    const tarefa = { id: 'tarefa-1', titulo: 'Abrir material', essencial: true, concluida: false };
+    useDailyTasks.mockReturnValue({ tarefas: [tarefa], alternarTarefa: jest.fn(), adicionarTarefa: jest.fn(), editarTarefa: jest.fn(), removerTarefa: jest.fn(), statusDia: 'pendente', carregando: false, limiteEssenciaisAtingido: false });
+    const firestore = require('@react-native-firebase/firestore');
+    firestore.__reset();
+    const servico = require('../services/firestore');
+    servico.registrarSessaoFocoNoDia.mockImplementation(jest.requireActual('../services/firestore').registrarSessaoFocoNoDia);
+    await renderHojeStack();
+    if (origem === 'home') {
+      await fireEvent.press(screen.getByText('Começar'));
+      await fireEvent.press(screen.getByText('2 min'));
+      await fireEvent.press(screen.getByText('Iniciar momento de foco'));
+    } else {
+      await fireEvent.press(screen.getByTestId('botao-estou-travado'));
+      await fireEvent.press(screen.getByText('Tenho medo de ficar ruim'));
+      await fireEvent.press(screen.getByText('Começar rascunho'));
+    }
+    await fireEvent.press(screen.getByText('Parar aqui'));
+    await waitFor(() => expect(servico.registrarSessaoFocoNoDia).toHaveBeenCalledTimes(1));
+    const [, data] = servico.registrarSessaoFocoNoDia.mock.calls[0];
+    const documento = firestore.doc(firestore.getFirestore(), 'users', 'uid-teste', 'dailyLogs', data);
+    await waitFor(async () => expect((await firestore.getDoc(documento)).data()).toMatchObject({ sessoesFoco: [expect.objectContaining({ tarefaId: tarefa.id, origem, resultado: 'parou' })] }));
+    expect(screen.getByText(tarefa.titulo)).toBeTruthy();
   });
 
   it('mostra o LoadingIndicator fullscreen enquanto useStreak ainda está carregando', async () => {

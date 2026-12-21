@@ -12,7 +12,7 @@ const {
 const { useAcessoUso } = require('../../hooks/useAcessoUso');
 
 const AVISO =
-  'Acesso de uso desligado. O bloqueio continua funcionando, só sem medir o tempo.';
+  'O acesso de uso está desligado. Você pode continuar usando o Rootora.';
 
 describe('DivulgacaoAcessoUsoScreen', () => {
   let ouvinte: ((estado: string) => void) | undefined;
@@ -61,7 +61,7 @@ describe('DivulgacaoAcessoUsoScreen', () => {
     expect(onVoltar).not.toHaveBeenCalled();
   });
 
-  it('CA-05: "Agora não" só volta, sem gravar nada', async () => {
+  it('CT-05: "Agora não" só volta, sem gravar nada', async () => {
     const permitir = jest.fn().mockResolvedValue(true);
     useConsentimentoAcessoUso.mockReturnValue({ permitir });
     const onVoltar = jest.fn();
@@ -73,7 +73,7 @@ describe('DivulgacaoAcessoUsoScreen', () => {
     expect(permitir).not.toHaveBeenCalled();
   });
 
-  it('CA-07: ao voltar das configurações sem conceder, mostra o aviso e mantém o botão', async () => {
+  it('CT-05: ao voltar das configurações sem conceder, mostra o aviso e mantém o botão', async () => {
     useConsentimentoAcessoUso.mockReturnValue({
       permitir: jest.fn().mockResolvedValue(true),
     });
@@ -90,6 +90,15 @@ describe('DivulgacaoAcessoUsoScreen', () => {
 
     expect(screen.getByText(AVISO)).toBeTruthy();
     expect(screen.getByText('Permitir acesso de uso')).toBeTruthy();
+  });
+
+  it('CT-06: não anuncia recusa enquanto a autorização está sendo verificada', async () => {
+    useConsentimentoAcessoUso.mockReturnValue({ permitir: jest.fn().mockResolvedValue(true) });
+    useAcessoUso.mockReturnValue({ concedido: false, carregando: true });
+    await render(<DivulgacaoAcessoUsoScreen uid="uid-1" onVoltar={jest.fn()} />);
+    await fireEvent.press(screen.getByText('Permitir acesso de uso'));
+    await act(async () => { ouvinte?.('active'); });
+    expect(screen.queryByText(AVISO)).toBeNull();
   });
 
   it('CA-07: se a falha ao gravar impediu abrir as configurações, não mostra o aviso', async () => {

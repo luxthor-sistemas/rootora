@@ -30,10 +30,8 @@ const ITENS: ItemLista[] = [
 
 /**
  * Explica o que o Rootora manda antes do pedido nativo de permissão de
- * notificação — par da tela de priming do Accessibility Service (ver
- * AppBlockConfigScreen). Componente burro: uid, hookup com
- * useLocalNotifications e a decisão de quando exibir vivem no ponto de
- * entrada do boot (RootNavigator), não aqui.
+ * notificação. O RootNavigator decide quando mostrar a tela e repassa
+ * as ações do useLocalNotifications.
  */
 export function NotificationPrimingScreen({
   onPermitir,

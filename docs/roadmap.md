@@ -14,7 +14,7 @@ A tabela preserva as colunas originais. Referências canônicas abreviadas na co
 
 | Nº | Feature | Depende de | Tela? | Tamanho | Status | Prioridade | Entrega | Documentos |
 |---|---|---|---|---|---|---|---|---|
-| 001 | remocao-bloqueio | — | sim | M | a especificar | P0 | Retirar acessibilidade, interceptação, regras e UI de bloqueio; preservar coleta opcional. Validar manifest mesclado e aparelho. | [A](architecture.md), [S](architecture/security-privacy.md), [T](architecture/testing-strategy.md), [F](product/functional-specification.md) |
+| 001 | remocao-bloqueio | — | sim | M | em revisão | P0 | Retirar acessibilidade, interceptação, regras e UI de bloqueio; preservar coleta opcional. Validar manifest mesclado e aparelho. | [A](architecture.md), [S](architecture/security-privacy.md), [T](architecture/testing-strategy.md), [F](product/functional-specification.md) |
 | 002 | fundacao-arquitetural | 001 | não | G | a especificar | P0 | Organizar monorepo, API mínima, contratos, ambientes e testes. Definir abstração de notificações e telemetria mínima, sem ativar coleta externa ou push. | [A](architecture.md), [D](architecture/data-model.md), [I](architecture/infrastructure.md), [API](architecture/api-standards.md), [T](architecture/testing-strategy.md), [N](product/notifications.md), [M](product/analytics.md) |
 | 003 | seguranca-e-dados | 002 | não | G | a especificar | P0 | Auth e autorização por UID, regras, emuladores, inventário, consentimentos versionados, retenção e API de exclusão idempotente; definir exportação e limpeza de dados. | [S](architecture/security-privacy.md), [G](architecture/data-governance.md), [D](architecture/data-model.md), [API](architecture/api-standards.md), [T](architecture/testing-strategy.md) |
 | 004 | design-system-navegacao | 002 | sim | M | a especificar | P0 | Tokens linho/verde/violeta, componentes, cinco destinos, estados, acessibilidade e navegação integrada. Validar protótipos no aparelho. | [V](design-system.md), [U](design/screen-map.md), [T](architecture/testing-strategy.md) |
@@ -100,7 +100,7 @@ Antecipar F014 em relação à IA: foco funciona manualmente e permite testar va
 
 ### M5 — Beta integrado e publicação oficial (025–026 + todas as features alvo)
 - Definir e aprovar oferta, preço, franquia e limites com custo medido; validar compra de teste, entitlement server-side, cancelamento/restauração, expiração, upgrade/downgrade e acesso aos dados.
-- Executar beta integrado com escopo autorizado, regressão de mobile/API/rules, Android real, UX/acessibilidade, segurança IA e conteúdo de saúde. Resolver bloqueantes e registrar evidências por commit.
+- Executar beta integrado com escopo autorizado, regressão de mobile/API/rules, UX/acessibilidade, segurança IA e conteúdo de saúde. Na feature 026, validar em aparelho físico os cenários pendentes de todas as features da 2.0 que exigem Android real, ao final da implementação. Resolver bloqueantes e registrar evidências por commit antes da publicação.
 - Concluir revisão jurídica/técnica das minutas V2 conforme código real, controlador, fornecedores, retenção, consentimentos, exclusão no app/web, Data Safety e políticas vigentes. Substituir e publicar documentos legais somente com autorização, preservando URLs atuais. Conferir permissões Android e assinatura release correta.
 - Verificar ambiente e rollback, aprovação explícita de Lucas para publicação. Nenhuma promessa de data. Se faltar gate, não publicar como versão completa; alternativa de escopo exige aprovação explícita e atualização de PRD/roadmap.
 

@@ -1,16 +1,9 @@
 import { useMemo } from 'react';
 import {
-  logAcessibilidadeSaibaMais,
-  logAlternativaEscolhida,
-  logDesafioReducaoFechado,
-  logDesafioReducaoProposto,
-  logDesafioReducaoRespondido,
-  logInterceptShown,
   logReflexaoSemanalExibida,
   logReflexaoSemanalFechada,
   logTravadoAberto,
   logTravadoEstado,
-  logValvulaEscolhida,
 } from '../services/analytics';
 
 /**
@@ -22,17 +15,10 @@ import {
 export function useAnalytics() {
   return useMemo(
     () => ({
-      logAcessibilidadeSaibaMais,
-      logAlternativaEscolhida,
-      logDesafioReducaoFechado,
-      logDesafioReducaoProposto,
-      logDesafioReducaoRespondido,
-      logInterceptShown,
       logReflexaoSemanalExibida,
       logReflexaoSemanalFechada,
       logTravadoAberto,
       logTravadoEstado,
-      logValvulaEscolhida,
     }),
     [],
   );

@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { hojeISOLocal } from '../domain/data';
 import { registrarConsentimentoAcessoUso } from '../services/firestore';
 import { abrirConfiguracoesAcessoUso } from '../native/UsoApps';
-import { registrarErro } from '../services/crashlytics';
 import { useToast } from './useToast';
 
 const MENSAGEM_FALHA = 'Não conseguimos registrar seu consentimento agora. Tente de novo.';
@@ -24,8 +23,7 @@ export function useConsentimentoAcessoUso(uid: string): UseConsentimentoAcessoUs
       await registrarConsentimentoAcessoUso(uid, hojeISOLocal());
       abrirConfiguracoesAcessoUso();
       return true;
-    } catch (erro) {
-      registrarErro(erro as Error, 'useConsentimentoAcessoUso.permitir');
+    } catch {
       showToast(MENSAGEM_FALHA);
       return false;
     }

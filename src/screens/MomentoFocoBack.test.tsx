@@ -5,16 +5,13 @@ import { MomentoFocoScreen } from './MomentoFocoScreen';
 jest.mock('../services/firestore');
 jest.mock('../services/crashlytics');
 jest.mock('../services/analytics');
-jest.mock('../native/AccessibilityDetection');
 
 const { registrarSessaoFocoNoDia } = require('../services/firestore');
-const { iniciarMomentoFoco } = require('../native/AccessibilityDetection');
 
 describe('MomentoFocoScreen no Android', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     registrarSessaoFocoNoDia.mockResolvedValue(undefined);
-    iniciarMomentoFoco.mockResolvedValue(true);
   });
 
   it('Voltar durante a contagem dispara o registro da parada e fecha', async () => {

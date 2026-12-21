@@ -55,7 +55,7 @@ Avaliação de resposta humana/rubrica: aderência ao pedido, factualidade verif
 
 - Local: testes unitários/integração afetados, lint/typecheck e revisão da spec; Gradle quando mudança nativa; emuladores locais para rules.
 - PR: verificações de pacotes afetados, contratos, suíte relevante e scans de segredos; revisão independente; checks obrigatórios falham quando não executados por dependência ausente.
-- Beta: testes de aparelho, fluxo de autorização, recuperação offline, permissões, exclusão e integração completa dos módulos presentes. Billing apenas licenças/contas de teste, sem cobrança real deliberada.
+- Beta integrado (feature 026): executar em aparelho físico, ao final do ciclo de implementação, os cenários de todas as features da 2.0 que exigem esse ambiente. Durante cada feature, registrar os cenários físicos como pendentes e executar as verificações automatizadas e em emulador aplicáveis. O beta também cobre autorização, recuperação offline, permissões, exclusão e integração dos módulos presentes. Billing apenas com licenças e contas de teste, sem cobrança real deliberada.
 - Release: gates do roadmap, regressão completa, QA de jornadas críticas, política e Data Safety alinhadas ao código, versão assinada, evidências de rollback; publicação só após aprovação.
 - Produção: métricas de falha/latência minimizadas, monitoramento, rollback e investigação. Não usar produção como ambiente de teste destrutivo.
 
