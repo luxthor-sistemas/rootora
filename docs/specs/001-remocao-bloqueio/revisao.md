@@ -57,3 +57,19 @@ Para repetir o CT-08 em ambiente local, inicie `firebase emulators:start --only 
 - **Decisão do responsável em 2026-12-21:** corrigir A3 e A5 e executar novamente a revisão independente.
 - **A3:** somente a consulta de permissão mais recente pode atualizar a divulgação. Uma rejeição encerra a verificação sem apresentar o aviso de recusa, e o próximo retorno ao app pode consultar a ponte novamente. Em `src/screens/perfil/DivulgacaoAcessoUso.integracao.test.tsx:14`, vermelho antes da correção: a resposta antiga encerrou o carregamento, e a tela apresentou o aviso enquanto a resposta mais recente ainda estava pendente. A suíte passa pela tela e pelo hook reais e cobre também falha e recuperação da ponte.
 - **A5:** o CT-06 percorre a navegação de produção em `src/navigation/Entrada.integracao.test.tsx:50`. A coleta permanece parada em Perfil após a concessão e grava os agregados ao retornar a Hoje já montada. Vermelho por perturbação do foco: esperava zero leituras em Perfil e recebeu uma. O CT-07 em `src/screens/Feature001Medicao.test.tsx:136` zera a contagem antes do retorno e aguarda a consulta da revogação. Vermelho por perturbação da permissão de retorno: esperava zero leituras e recebeu uma.
+
+## Rodada 3 — 2026-12-21
+
+- **Tipo:** confirmação independente das correções autorizadas, trilha crítica.
+- **Commit de código:** `69d6605` · **Rodada anterior:** `84add2a` · **Base:** `9bb31ea` (`origin/main`).
+- **Verificação:** `bash scripts/harness/check.sh completo` verde com 119 suítes Jest e 1.123 testes. Os dois casos do CT-08 também passaram em Auth/Firestore emulados após repetir a execução que excedeu o tempo limite na inicialização.
+- **Veredito:** **APROVADO**.
+
+### Confirmação dos achados
+
+1. **A3 CORRIGIDO** — o QA crítico confirmou que o hook publica somente o resultado da consulta mais recente, descarta respostas após desmontagem e encerra o carregamento em caso de falha. A divulgação exibe recusa somente quando o Android confirma o acesso desligado. O teste usa a tela e o hook reais e cobre resposta obsoleta, rejeição e recuperação (`src/hooks/useAcessoUso.ts:25`, `src/screens/perfil/DivulgacaoAcessoUsoScreen.tsx:52`, `src/screens/perfil/DivulgacaoAcessoUso.integracao.test.tsx:14`).
+2. **A5 CORRIGIDO** — o QA confirmou o retorno por RootNavigator, MainTabNavigator e PerfilStack de produção até a Home já montada. O CT-06 verifica a ordem do registro e da abertura dos ajustes, a ausência de coleta em Perfil e os agregados da janela de sete dias. O CT-07 aguarda uma consulta de permissão feita após o evento de retorno (`src/navigation/Entrada.integracao.test.tsx:50`, `src/screens/Feature001Medicao.test.tsx:136`).
+
+- **Conformidade:** QA confirmou os CT-05 a CT-08 no escopo de A5. Os oito CA foram examinados ao longo da revisão. As provas em aparelho físico dos CT-01, CT-03, CT-06 e CT-09 seguem para o beta 026, conforme decisão registrada.
+- **Risco:** QA crítico confirmou A3 em 2 arquivos de produção e 46 linhas alteradas, além dos testes associados. A1, A2 e A4 já estavam corrigidos na rodada anterior. Nenhum bloqueante novo.
+- **Aceite:** pendente da resposta do responsável após percorrer o roteiro de aceite. PR aguarda o aceite.

@@ -6,10 +6,10 @@
 
 ## Painel (atualize a cada parada)
 
-- **Feito:** três fatias implementadas, manifestos mesclados debug/release conferidos e correções de revisão com provas de integração. Auth e Firestore emulados verificados na troca de conta da Home.
-- **Falta:** decisão sobre os bloqueantes da confirmação independente e ensaios em aparelho físico no beta integrado da feature 026.
-- **Bloqueios / decisões pendentes:** A3 e A5 ficaram pendentes na confirmação. A coleta ponta a ponta e a atualização com dados legados aguardam a validação final em Android físico.
-- **Próximo passo exato:** registrar em `revisao.md` a decisão do responsável sobre A3 e A5. Levar os cenários físicos pendentes da matriz à validação integrada da 026.
+- **Feito:** três fatias implementadas, manifestos mesclados debug/release conferidos, isolamento verificado nos emuladores de Auth e Firestore e revisão independente aprovada no commit `69d6605`.
+- **Falta:** aceite do responsável e ensaios em aparelho físico no beta integrado da feature 026.
+- **Bloqueios / decisões pendentes:** o PR aguarda o aceite. A coleta ponta a ponta e a atualização com dados legados aguardam a validação final em Android físico.
+- **Próximo passo exato:** percorrer o roteiro de aceite e registrar a resposta em `revisao.md`. Levar os cenários físicos pendentes da matriz à validação integrada da 026.
 
 ## Impacto
 
