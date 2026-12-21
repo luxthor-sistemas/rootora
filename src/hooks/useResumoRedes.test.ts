@@ -140,6 +140,6 @@ describe('HU-08 · useResumoRedes', () => {
     });
 
     expect(showToast).toHaveBeenCalledWith(MSG_FALHA_RECARREGAR);
-    expect(registrarErro).toHaveBeenCalledWith(expect.any(Error), 'useResumoRedes.recarregar');
+    expect(registrarErro).not.toHaveBeenCalled();
   });
 });

@@ -1,30 +1,32 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { agregarUsoPorDia, horariosUsoPorDia } from '../domain/usoApps';
 import { buscarUsuario, gravarUsoAppsNoDia } from '../services/firestore';
 import { lerEventosUso, temAcessoUso } from '../native/UsoApps';
 import { getCurrentUser } from '../services/auth';
-import { registrarErro } from '../services/crashlytics';
 
 // Hoje e os 6 dias anteriores.
 const DIAS_RETROATIVOS = 6;
 
 /**
- * Roda na montagem (Home) e a cada vez que o app volta ao primeiro plano —
- * o que cobre voltar das configurações com o acesso recém-concedido
- * (RN-05). Só uma coleta por vez: um evento durante outra é ignorado. Lê os eventos de uso
+ * Roda ao entrar em Hoje e ao retornar ao app com Hoje em foco (RN-05).
+ * Mantém uma coleta por conta, inclusive durante mudanças de foco. Lê os eventos de uso
  * dos últimos 7 dias, agrega por dia e grava `usoApps` em cada dailyLog
  * (HU-02, RN-04). Recalcula a janela inteira, então rodar de novo não muda
  * o resultado.
  *
  * Silencioso de propósito (RN-06): sem consentimentoAcessoUso gravado ou sem
  * o acesso de uso concedido no sistema, não lê nem grava nada, e uma falha
- * gera um erro genérico no Crashlytics sem interromper a Home.
+ * é tratada localmente sem interromper a Home.
  */
-export function useColetaUsoApps(uid: string): void {
+export function useColetaUsoApps(uid: string, focada = true): void {
+  const lotesPorConta = useRef(new Map<string, Promise<void>>()).current;
+
   useEffect(() => {
+    if (!focada) {
+      return;
+    }
     let cancelado = false;
-    let emAndamento = false;
 
     const sessaoAtiva = () => !cancelado && getCurrentUser()?.uid === uid;
 
@@ -40,10 +42,6 @@ export function useColetaUsoApps(uid: string): void {
     }
 
     async function coletar() {
-      if (emAndamento || !sessaoAtiva()) {
-        return;
-      }
-      emAndamento = true;
       try {
         if (!(await podeColetar()) || !sessaoAtiva()) {
           return;
@@ -71,16 +69,28 @@ export function useColetaUsoApps(uid: string): void {
           await gravarUsoAppsNoDia(uid, dia, uso, horarios[dia]);
         }
       } catch {
-        registrarErro(new Error('Falha na coleta de uso'), 'useColetaUsoApps');
-      } finally {
-        emAndamento = false;
+        // A falha é silenciosa para preservar os dados da conta.
       }
     }
 
-    coletar();
+    const iniciarColeta = () => {
+      if (lotesPorConta.has(uid) || !sessaoAtiva()) {
+        return;
+      }
+      const lote = coletar();
+      lotesPorConta.set(uid, lote);
+      void lote.then(() => lotesPorConta.delete(uid));
+    };
+
+    const loteAnterior = lotesPorConta.get(uid);
+    if (loteAnterior) {
+      void loteAnterior.then(iniciarColeta);
+    } else {
+      iniciarColeta();
+    }
     const assinatura = AppState.addEventListener('change', (estado) => {
       if (estado === 'active') {
-        coletar();
+        iniciarColeta();
       }
     });
 
@@ -88,5 +98,5 @@ export function useColetaUsoApps(uid: string): void {
       cancelado = true;
       assinatura.remove();
     };
-  }, [uid]);
+  }, [uid, focada, lotesPorConta]);
 }

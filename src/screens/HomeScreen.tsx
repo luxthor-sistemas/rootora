@@ -18,6 +18,7 @@ import { useDailyTasks } from '../hooks/useDailyTasks';
 import { useNomeUsuario } from '../hooks/useNomeUsuario';
 import { useAlternativaNoturna } from '../hooks/useAlternativaNoturna';
 import { useColetaUsoApps } from '../hooks/useColetaUsoApps';
+import { useIsFocused } from '@react-navigation/native';
 import { useFeatureTour } from '../hooks/useFeatureTour';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { StreakCard } from '../components/StreakCard';
@@ -119,7 +120,8 @@ export function HomeScreen({
   const alternativaNoturna = useAlternativaNoturna(uid);
   // Coleta o uso das redes dos últimos 7 dias (HU-02); silenciosa e só com
   // acesso de uso concedido e consentimento gravado.
-  useColetaUsoApps(uid);
+  const focada = useIsFocused();
+  useColetaUsoApps(uid, focada);
   const { marcoParaExibir, corpoParaExibir, limparMarcoExibido } =
     useStreakMilestone(marcoAtingido);
   const {

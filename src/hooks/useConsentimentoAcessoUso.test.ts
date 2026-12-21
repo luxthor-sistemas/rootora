@@ -54,10 +54,7 @@ describe('useConsentimentoAcessoUso', () => {
 
     expect(sucesso).toBe(false);
     expect(abrirConfiguracoesAcessoUso).not.toHaveBeenCalled();
-    expect(registrarErro).toHaveBeenCalledWith(
-      expect.any(Error),
-      'useConsentimentoAcessoUso.permitir',
-    );
+    expect(registrarErro).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith(
       'Não conseguimos registrar seu consentimento agora. Tente de novo.',
     );

@@ -46,6 +46,10 @@ const { useAlternativaNoturna } = require('../hooks/useAlternativaNoturna');
 
 // Coleta de uso das redes (HU-02): tem teste próprio; aqui só a chamada.
 jest.mock('../hooks/useColetaUsoApps');
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useIsFocused: () => true,
+}));
 const { useColetaUsoApps } = require('../hooks/useColetaUsoApps');
 
 // useFeatureTour usa useNavigation/useFocusEffect (precisaria de um
@@ -194,7 +198,7 @@ describe('HomeScreen', () => {
 
   it('CA-01: a Home dispara a coleta de uso das redes com o uid do usuário', async () => {
     await render(<HomeScreen {...PROPS_PADRAO} />);
-    expect(useColetaUsoApps).toHaveBeenCalledWith('uid-teste');
+    expect(useColetaUsoApps).toHaveBeenCalledWith('uid-teste', true);
   });
 
   describe('HU-07 · headline e placar (RN01/RN03/RN04)', () => {

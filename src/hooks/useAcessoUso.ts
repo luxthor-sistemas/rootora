@@ -18,6 +18,7 @@ export function useAcessoUso(): UseAcessoUsoResultado {
   const [carregando, setCarregando] = useState(true);
 
   const verificar = useCallback(async () => {
+    setCarregando(true);
     setConcedido(await temAcessoUso());
     setCarregando(false);
   }, []);

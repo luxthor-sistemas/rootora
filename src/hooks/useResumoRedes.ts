@@ -6,7 +6,6 @@ import {
 import { inicioDaSemana } from '../domain/streak';
 import { paraISOLocal } from '../domain/data';
 import { buscarDailyLogsNoIntervalo, buscarUsuario } from '../services/firestore';
-import { registrarErro } from '../services/crashlytics';
 import { useToast } from './useToast';
 import { useRecarregarAoReganharFoco } from './useRecarregarAoReganharFoco';
 
@@ -68,8 +67,7 @@ export function useResumoRedes(uid: string): UseResumoRedesResultado {
   const recarregar = useCallback(async () => {
     try {
       await carregar();
-    } catch (erro) {
-      registrarErro(erro as Error, 'useResumoRedes.recarregar');
+    } catch {
       showToast(MENSAGEM_FALHA_RECARREGAR);
     }
   }, [carregar, showToast]);

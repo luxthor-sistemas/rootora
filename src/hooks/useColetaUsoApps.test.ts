@@ -49,6 +49,34 @@ function capturarAppState() {
 }
 
 describe('useColetaUsoApps', () => {
+  it('CT-06: voltar à tela Hoje dispara nova coleta', async () => {
+    const { rerender } = await renderHook(({ focada }: { focada: boolean }) => useColetaUsoApps('uid-1', focada), {
+      initialProps: { focada: true },
+    });
+    await waitFor(() => expect(lerEventosUso).toHaveBeenCalledTimes(1));
+    await rerender({ focada: false });
+    await rerender({ focada: true });
+    await waitFor(() => expect(lerEventosUso).toHaveBeenCalledTimes(2));
+  });
+
+  it('CT-07: voltar a Hoje aguarda a gravação do lote anterior', async () => {
+    let concluirGravacao = () => {};
+    gravarUsoAppsNoDia.mockReturnValueOnce(new Promise<void>(resolve => {
+      concluirGravacao = resolve;
+    }));
+
+    const { rerender } = await renderHook(
+      ({ focada }: { focada: boolean }) => useColetaUsoApps('uid-1', focada),
+      { initialProps: { focada: true } },
+    );
+    await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalledTimes(1));
+    await rerender({ focada: false });
+    await rerender({ focada: true });
+    expect(lerEventosUso).toHaveBeenCalledTimes(1);
+
+    await act(async () => { concluirGravacao(); });
+    await waitFor(() => expect(gravarUsoAppsNoDia).toHaveBeenCalledTimes(2));
+  });
   beforeEach(() => {
     jest.resetAllMocks();
     getCurrentUser.mockReturnValue({ uid: 'uid-1' });
@@ -126,8 +154,8 @@ describe('useColetaUsoApps', () => {
   it('CT-07: erro não divulga metadados recebidos', async () => {
     lerEventosUso.mockRejectedValue(new Error('evento sensível'));
     await renderHook(() => useColetaUsoApps('uid-1'));
-    await waitFor(() => expect(registrarErro).toHaveBeenCalled());
-    expect(String(registrarErro.mock.calls[0][0])).not.toContain('evento sensível');
+    await waitFor(() => expect(lerEventosUso).toHaveBeenCalled());
+    expect(registrarErro).not.toHaveBeenCalled();
   });
 
   it('CA-01: com acesso e consentimento a coleta grava usoApps do Instagram de hoje', async () => {
@@ -301,12 +329,13 @@ describe('useColetaUsoApps', () => {
     expect(remove).toHaveBeenCalled();
   });
 
-  it('CA-06: falha na coleta é registrada e não propaga', async () => {
+  it('CA-06: falha na coleta não propaga nem envia dados da conta', async () => {
     lerEventosUso.mockRejectedValue(new Error('boom'));
 
     await renderHook(() => useColetaUsoApps('uid-1'));
 
-    await waitFor(() => expect(registrarErro).toHaveBeenCalled());
+    await waitFor(() => expect(lerEventosUso).toHaveBeenCalled());
+    expect(registrarErro).not.toHaveBeenCalled();
     expect(gravarUsoAppsNoDia).not.toHaveBeenCalled();
   });
 });
