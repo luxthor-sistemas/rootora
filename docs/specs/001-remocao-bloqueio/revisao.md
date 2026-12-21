@@ -72,4 +72,4 @@ Para repetir o CT-08 em ambiente local, inicie `firebase emulators:start --only 
 
 - **Conformidade:** QA confirmou os CT-05 a CT-08 no escopo de A5. Os oito CA foram examinados ao longo da revisão. As provas em aparelho físico dos CT-01, CT-03, CT-06 e CT-09 seguem para o beta 026, conforme decisão registrada.
 - **Risco:** QA crítico confirmou A3 em 2 arquivos de produção e 46 linhas alteradas, além dos testes associados. A1, A2 e A4 já estavam corrigidos na rodada anterior. Nenhum bloqueante novo.
-- **Aceite:** pendente da resposta do responsável após percorrer o roteiro de aceite. PR aguarda o aceite.
+- **Aceite:** abertura do PR para `main` autorizada pelo responsável em 2026-12-21. Os ensaios físicos já adiados continuam previstos para o beta 026.

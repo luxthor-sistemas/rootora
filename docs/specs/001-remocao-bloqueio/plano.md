@@ -7,9 +7,9 @@
 ## Painel (atualize a cada parada)
 
 - **Feito:** três fatias implementadas, manifestos mesclados debug/release conferidos, isolamento verificado nos emuladores de Auth e Firestore e revisão independente aprovada no commit `69d6605`.
-- **Falta:** aceite do responsável e ensaios em aparelho físico no beta integrado da feature 026.
-- **Bloqueios / decisões pendentes:** o PR aguarda o aceite. A coleta ponta a ponta e a atualização com dados legados aguardam a validação final em Android físico.
-- **Próximo passo exato:** percorrer o roteiro de aceite e registrar a resposta em `revisao.md`. Levar os cenários físicos pendentes da matriz à validação integrada da 026.
+- **Falta:** integração pelo responsável e ensaios em aparelho físico no beta integrado da feature 026.
+- **Bloqueios / decisões pendentes:** a coleta ponta a ponta e a atualização com dados legados aguardam a validação final em Android físico.
+- **Próximo passo exato:** acompanhar o PR para `main`, autorizado pelo responsável em 2026-12-21. Levar os cenários físicos pendentes da matriz à validação integrada da 026.
 
 ## Impacto
 
