@@ -39,15 +39,17 @@ jobs:
             python3 scripts/harness/verificar_spec.py
           fi
 
+  # hashFiles só existe dentro dos passos (depois do checkout): num "if" do job, o GitHub recusa o arquivo inteiro.
   verificar:
-    if: ${{ hashFiles('**/package.json') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: hashFiles('**/package.json') != ''
         with:
           node-version: '22'
       - name: Dependências
+        if: hashFiles('**/package.json') != ''
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
         run: |
@@ -59,4 +61,5 @@ jobs:
             fi
           done
       - name: check.sh completo
+        if: hashFiles('**/package.json') != ''
         run: bash scripts/harness/check.sh completo
